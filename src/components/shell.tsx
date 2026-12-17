@@ -244,7 +244,7 @@ export function Shell({ children }: { children: ReactNode }) {
               {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent-orange px-1 text-[10px] font-bold text-white ring-2 ring-body">{unread}</span>}
             </Link>
           )}
-          <button onClick={ganti} className={ikonBulat} aria-label={tema === "gelap" ? "Pakai mode terang" : "Pakai mode gelap"}>{tema === "gelap" ? <Sun size={18} /> : <Moon size={18} />}</button>
+          <button onClick={ganti} className={ikonBulat} aria-label={tema === "gelap" ? "Pakai mode terang" : "Pakai mode gelap"}>{tema === "gelap" ? <Sun key="sun" size={18} className="ikon-tema" /> : <Moon key="moon" size={18} className="ikon-tema" />}</button>
           {me && <Link href="/akun" className="hidden h-10 items-center gap-2 rounded-full border border-line bg-panel py-1 pl-1 pr-3.5 text-sm font-medium text-stone-800 hover:bg-panel-2 md:flex"><span className="grid h-8 w-8 place-items-center rounded-full bg-panel-2 text-base">{me.avatar}</span><span className="max-w-32 truncate">{me.nama}</span></Link>}
           {!me && <Link href={`/masuk?lanjut=${encodeURIComponent(path)}`} className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-on-brand"><LogIn size={16} />Masuk</Link>}
         </header>

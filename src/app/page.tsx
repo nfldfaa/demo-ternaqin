@@ -33,7 +33,7 @@ export default function Beranda() {
             <a href="#peran" className="hover:text-stone-900">Masuk per peran</a>
             <Link href="/q/LI-0001" className="hover:text-stone-900">Contoh QR</Link>
           </nav>
-          <button onClick={ganti} className={ikonBulat} aria-label={tema === "gelap" ? "Pakai mode terang" : "Pakai mode gelap"}>{tema === "gelap" ? <Sun size={18} /> : <Moon size={18} />}</button>
+          <button onClick={ganti} className={ikonBulat} aria-label={tema === "gelap" ? "Pakai mode terang" : "Pakai mode gelap"}>{tema === "gelap" ? <Sun key="sun" size={18} className="ikon-tema" /> : <Moon key="moon" size={18} className="ikon-tema" />}</button>
           {me ? (
             <Button href={berandaUntuk(me, ws?.jenis)} size="sm"><LayoutDashboard size={15} />Dashboard</Button>
           ) : (

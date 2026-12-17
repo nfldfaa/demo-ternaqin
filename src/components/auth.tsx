@@ -75,7 +75,7 @@ export function BingkaiAuth({ children, samping, internal, kembali }: { children
           ) : (
             <Link href="/" aria-label="Beranda TernaQin" className="lg:invisible"><LogoLengkap height={30} className="text-stone-900" /></Link>
           )}
-          <button onClick={ganti} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-panel text-stone-700 hover:bg-panel-2" aria-label={tema === "gelap" ? "Pakai mode terang" : "Pakai mode gelap"}>{tema === "gelap" ? <Sun size={18} /> : <Moon size={18} />}</button>
+          <button onClick={ganti} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-panel text-stone-700 hover:bg-panel-2" aria-label={tema === "gelap" ? "Pakai mode terang" : "Pakai mode gelap"}>{tema === "gelap" ? <Sun key="sun" size={18} className="ikon-tema" /> : <Moon key="moon" size={18} className="ikon-tema" />}</button>
         </div>
         <div className="mx-auto mt-7 w-full max-w-md flex-1 lg:mt-12">{children}</div>
       </div>
