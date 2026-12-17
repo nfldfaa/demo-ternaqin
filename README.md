@@ -1,36 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TernaQin Demo
 
-## Getting Started
+Demo MVP TernaQin: ternak tercatat dari kandang sampai meja.
 
-First, run the development server:
+## Alur yang bisa dicoba
+
+1. **Peternakan** (Pak Darto, Rina, Joko): daftar ternak dengan QR, catatan harian (termasuk mode offline), persetujuan catatan, inventaris, tugas, biaya.
+2. **Jual beli ternak**: tandai siap jual, pembeli menawar atau beli langsung, setujui S&K, bayar lewat VA (simulasi DOKU), dana ditahan sampai ternak dipindai di gerbang. Ada opsi titip rawat.
+3. **Rumah Potong** (Bu Wulan, Pak Hasan): pindai di gerbang, timbang (selisih di atas 5% ditahan), periksa, potong dengan cek kisaran karkas, terbitkan label induk, salurkan ke penjual.
+4. **Penjual daging** (Mas Bayu, Dewi): terima kiriman, stok per label, kasir, retur, laporan.
+5. **Pembeli** (Andi): pindai QR di `/q/LI-0001` untuk melihat riwayat, verifikasi Polygon, ulasan, dan lapor label.
+6. **Tim TernaQin** (Sinta): peringatan, laporan label, sengketa, angkur Polygon.
+
+Pilih peran di halaman awal. Data disimpan di localStorage browser dan bisa dikembalikan ke awal dari menu Akun.
+
+## Yang disimulasikan
+
+DOKU VA, e-KYC, WhatsApp, kamera pemindai, dan Polygon. Fitur setelah MVP ada di `/segera`.
+
+## Tampilan
+
+Token mengikuti Exium Design System (Plus Jakarta Sans, skala netral, lapisan canvas/body/panel, radius komponen dan kontainer) dengan aksen hijau TernaQin. Mode terang dan gelap bisa diganti dari tombol bulan/matahari.
+
+## Menjalankan
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Stack: Next.js 16, React 19, Tailwind CSS 4, Zustand.
