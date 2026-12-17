@@ -1,0 +1,104 @@
+"use client";
+import { useState } from "react";
+import { useParams } from "next/navigation";
+import { Download, ExternalLink, Scissors, Tag } from "lucide-react";
+import { useStore } from "@/lib/store";
+import { useMe } from "@/components/shell";
+import { Badge, Button, Card, Empty, Field, Header, Row, Section, Sheet, SimNote, inputCls } from "@/components/ui";
+import { QR, StatusBadge, TernakAvatar, unduhQR } from "@/components/bits";
+import { LabelCatatan } from "@/components/catatan";
+import { HARI, relatif, rupiah, tgl, umur } from "@/lib/util";
+
+export default function DetailTernak() {
+  const { id } = useParams<{ id: string }>();
+  const st = useStore();
+  const { me } = useMe();
+  const [jual, setJual] = useState(false);
+  const [potong, setPotong] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const t = st.ternak.find((x) => x.id === id);
+  const [f, setF] = useState({ harga: String(t?.harga ?? ""), bolehTitip: false, tarifRawat: "35000", gratisRawat: false });
+  if (!t) return <Empty>Ternak {id} tidak ditemukan.</Empty>;
+
+  const catatan = st.catatan.filter((c) => c.ternakId === t.id).sort((a, b) => b.waktu - a.waktu);
+  const bolehKelola = me?.lapis === "pemilik" || me?.lapis === "pengelola";
+  const pemilikLain = t.pemilikId !== t.pemegangId;
+  const henti = t.masaHentiSampai && t.masaHentiSampai > Date.now();
+  const pesanan = st.pesanan.find((p) => p.ternakId === t.id && !["batal"].includes(p.status));
+  const label = st.label.find((l) => l.ternakId === t.id);
+
+  const simpanJual = () => {
+    const e = st.tandaiSiapJual(t.id, { harga: Number(f.harga), bolehTitip: f.bolehTitip, tarifRawat: Number(f.tarifRawat), gratisRawat: f.gratisRawat });
+    setErr(e);
+    if (!e) { setJual(false); st.setToast(`${t.nama} tampil di pasar`); }
+  };
+
+  return (
+    <div>
+      <Header title={t.nama} back="/peternakan/ternak" sub={`${t.jenis} ${t.ras} · ${t.id}`} right={<StatusBadge s={t.status} />} />
+
+      <Card className="flex gap-4 items-center">
+        <div data-qr={t.id}><QR code={t.id} size={112} /></div>
+        <div className="flex-1 space-y-2">
+          <TernakAvatar t={t} size={36} />
+          <Button size="sm" variant="outline" full onClick={() => unduhQR(t.id)}><Download size={15} />Unduh QR</Button>
+          <Button size="sm" variant="ghost" full href={`/q/${t.id}`}><ExternalLink size={15} />Halaman publik</Button>
+        </div>
+      </Card>
+
+      {henti && <div className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800">💊 Masa henti obat sampai {tgl(t.masaHentiSampai!)}. Belum boleh dijual atau dikirim ke Rumah Potong.</div>}
+      {t.betinaProduktif && <div className="mt-3 rounded-xl bg-sky-50 border border-sky-200 px-3 py-2 text-sm text-sky-800">🛡️ Betina produktif. Dilindungi dari pemotongan kecuali ada surat dokter hewan.</div>}
+      {pemilikLain && <div className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-900">Titipan milik <b>{t.pemilikNama}</b>. Catat pakan setiap hari: hari tanpa catatan mengurangi dana jaminan.</div>}
+
+      <Section title="Data ternak" className="mt-4">
+        <Card>
+          <Row label="Kelamin" value={`${t.kelamin}${t.betinaProduktif ? " (produktif)" : ""}`} />
+          <Row label="Umur" value={umur(t.lahir)} />
+          <Row label="Bobot terakhir" value={`${t.bobot} kg · ${relatif(t.tanggalTimbang)}`} />
+          <Row label="Kandang" value={t.kandang} />
+          <Row label="Pemilik" value={t.pemilikNama} />
+          {t.harga && ["siap_jual", "dalam_proses"].includes(t.status) && <Row label="Harga pasang" value={rupiah(t.harga)} />}
+          {t.bolehTitip && t.status === "siap_jual" && <Row label="Titip" value={t.gratisRawat ? "Boleh, gratis rawat" : `Boleh, ${rupiah(t.tarifRawat ?? 0)}/hari`} />}
+          {label && <Row label="Label induk" value={<a className="text-emerald-700 underline" href={`/q/${label.id}`}>{label.id}</a>} />}
+        </Card>
+      </Section>
+
+      <div className="grid grid-cols-2 gap-2 mb-6">
+        <Button variant="secondary" href={`/peternakan/catatan?ternak=${t.id}`}>Catat kegiatan</Button>
+        {bolehKelola && t.status === "aktif" && <Button onClick={() => setJual(true)}><Tag size={16} />Tandai siap jual</Button>}
+        {bolehKelola && t.status === "siap_jual" && <Button variant="outline" onClick={() => { st.batalJual(t.id); st.setToast("Dihapus dari pasar"); }}>Batal jual</Button>}
+        {bolehKelola && (t.status === "aktif" || (t.status === "titipan")) && <Button variant="outline" onClick={() => setPotong(true)}><Scissors size={16} />Kirim jasa potong</Button>}
+        {pesanan && <Button variant="outline" href={`/pesanan/${pesanan.id}`}>Lihat pesanan {pesanan.id}</Button>}
+      </div>
+
+      <Section title={`Riwayat catatan (${catatan.length})`}>
+        <div className="space-y-2">
+          {catatan.slice(0, 30).map((c) => <LabelCatatan key={c.id} c={c} />)}
+        </div>
+      </Section>
+
+      <Sheet open={jual} onClose={() => setJual(false)} title={`Jual ${t.nama}`}>
+        <Field label="Harga pasang (Rp)" hint="Pembeli bisa langsung beli di harga ini atau mengajukan tawaran.">
+          <input type="number" inputMode="numeric" className={inputCls} value={f.harga} onChange={(e) => setF({ ...f, harga: e.target.value })} />
+        </Field>
+        <label className="flex items-center gap-2 text-sm mb-2"><input type="checkbox" checked={f.bolehTitip} onChange={(e) => setF({ ...f, bolehTitip: e.target.checked })} /> Pembeli boleh menitipkan sampai 30 hari</label>
+        {f.bolehTitip && (
+          <div className="rounded-xl bg-stone-50 p-3 mb-3">
+            <label className="flex items-center gap-2 text-sm mb-2"><input type="checkbox" checked={f.gratisRawat} onChange={(e) => setF({ ...f, gratisRawat: e.target.checked })} /> Gratis biaya rawat</label>
+            {!f.gratisRawat && <Field label="Tarif rawat per hari (Rp)"><input type="number" className={inputCls} value={f.tarifRawat} onChange={(e) => setF({ ...f, tarifRawat: e.target.value })} /></Field>}
+            <p className="text-xs text-stone-500">Titip hanya untuk ternak dengan catatan minimal 14 hari. Ternak ini tercatat sejak {tgl(t.dibuat)} ({Math.floor((Date.now() - t.dibuat) / HARI)} hari).</p>
+          </div>
+        )}
+        {err && <div className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{err}</div>}
+        <Button full onClick={simpanJual} disabled={!f.harga}>Tampilkan di pasar</Button>
+      </Sheet>
+
+      <Sheet open={potong} onClose={() => setPotong(false)} title="Kirim untuk jasa potong">
+        <p className="text-sm text-stone-600 mb-3">Ternak tetap milik {t.pemilikNama}. RPH memotong, menerbitkan label induk, dan menyalurkan hasilnya sesuai permintaan pemilik.</p>
+        <Card className="mb-3 !p-3"><div className="font-semibold text-sm">RPH Sentosa Semarang</div><div className="text-xs text-stone-500">Jl. Industri Raya, Semarang · Halal <Badge tone="hijau">Rekam jejak 95</Badge></div></Card>
+        <SimNote>Tarif jasa potong dibayar langsung ke RPH, di luar TernaQin.</SimNote>
+        <div className="mt-4"><Button full onClick={() => { st.kirimJasaPotong(t.id, "u-rph"); setPotong(false); }}>Kirim ke RPH Sentosa</Button></div>
+      </Sheet>
+    </div>
+  );
+}
