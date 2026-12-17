@@ -15,8 +15,8 @@
 @theme inline {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  --radius-component: 16px;
-  --radius-container: 24px;
+  --radius-component: 18px;
+  --radius-container: 28px;
   --color-canvas: var(--canvas);
   --color-body: var(--body);
   --color-panel: var(--panel);
@@ -29,8 +29,17 @@
   --color-hero-from: var(--hero-from);
   --color-hero-to: var(--hero-to);
   --color-on-hero: var(--on-hero);
-  --color-accent-yellow: #fac905;
-  --color-accent-orange: #f2520d;
+  --color-accent-yellow: #ffcf2e;
+  --color-accent-orange: #f04a1d;
+  --color-tile-orange: #f04a1d;
+  --color-tile-yellow: #ffcf2e;
+  --color-tile-green: #4ccb87;
+  --color-tile-blue: #2f6bff;
+  --color-tile-ink: var(--tile-ink);
+  --color-on-tile-ink: var(--on-tile-ink);
+  --color-hero: var(--hero);
+  --color-nav-aktif: var(--nav-aktif);
+  --color-on-nav-aktif: var(--on-nav-aktif);
   --color-stone-50: var(--stone-50);
   --color-stone-100: var(--stone-100);
   --color-stone-200: var(--stone-200);
@@ -100,31 +109,36 @@
 }
 
 :root {
+  --on-nav-aktif: #ffffff;
+  --nav-aktif: #141514;
+  --on-tile-ink: #ffffff;
+  --tile-ink: #141514;
+  --hero: #17a052;
   --logo-ikon: #1f4942;
   --logo-latar: #e3f2e8;
   color-scheme: light;
-  --canvas: #e4e7e4;
-  --body: #f6f7f6;
+  --canvas: #e9eae9;
+  --body: #e9eae9;
   --panel: #ffffff;
-  --panel-2: #f0f2f0;
-  --line: rgba(110, 115, 124, 0.16);
-  --brand: #0a7d3e;
-  --brand-hover: #0b6331;
+  --panel-2: #f3f4f3;
+  --line: rgba(10,12,10,0.08);
+  --brand: #12924a;
+  --brand-hover: #0e7a3d;
   --on-brand: #ffffff;
-  --hero-from: #0f9348;
-  --hero-to: #0a5c2e;
+  --hero-from: #17a052;
+  --hero-to: #17a052;
   --on-hero: #ffffff;
-  --stone-50: #f6f7f6;
-  --stone-100: #eef0ee;
-  --stone-200: #e2e5e2;
-  --stone-300: #cbd0cb;
-  --stone-400: #9ba19b;
-  --stone-500: #6b716b;
-  --stone-600: #545954;
-  --stone-700: #3f433f;
-  --stone-800: #2a2d2a;
-  --stone-900: #1b1d1b;
-  --stone-950: #121412;
+  --stone-50: #f5f5f5;
+  --stone-100: #eeeeee;
+  --stone-200: #e3e3e3;
+  --stone-300: #cfcfcf;
+  --stone-400: #9a9a9a;
+  --stone-500: #6e6e6e;
+  --stone-600: #555555;
+  --stone-700: #3e3e3e;
+  --stone-800: #292929;
+  --stone-900: #171717;
+  --stone-950: #0e0e0e;
   --emerald-50: #ecfbef;
   --emerald-100: #d4f6db;
   --emerald-200: #a8ecb9;
@@ -183,31 +197,36 @@
 }
 
 .dark {
+  --on-nav-aktif: #111111;
+  --nav-aktif: #ffffff;
+  --on-tile-ink: #111111;
+  --tile-ink: #ffffff;
+  --hero: #17a052;
   --logo-ikon: #8fe0b0;
   --logo-latar: #12261b;
   color-scheme: dark;
-  --canvas: #070807;
-  --body: #0c0e0c;
-  --panel: #161816;
-  --panel-2: #1e211e;
-  --line: rgba(160, 170, 160, 0.13);
-  --brand: #26d968;
-  --brand-hover: #50e37b;
-  --on-brand: #04170b;
-  --hero-from: #2ee070;
-  --hero-to: #14b052;
-  --on-hero: #04170b;
-  --stone-50: #101210;
-  --stone-100: #1f221f;
-  --stone-200: #2a2e2a;
-  --stone-300: #3b403b;
-  --stone-400: #6f756f;
-  --stone-500: #9ba19b;
-  --stone-600: #b9beb9;
-  --stone-700: #d2d6d2;
-  --stone-800: #e4e7e4;
-  --stone-900: #f1f3f1;
-  --stone-950: #fafbfa;
+  --canvas: #090909;
+  --body: #090909;
+  --panel: #141414;
+  --panel-2: #1d1d1d;
+  --line: rgba(255,255,255,0.075);
+  --brand: #4ccb87;
+  --brand-hover: #6fd9a0;
+  --on-brand: #06130c;
+  --hero-from: #17a052;
+  --hero-to: #17a052;
+  --on-hero: #ffffff;
+  --stone-50: #111111;
+  --stone-100: #1c1c1c;
+  --stone-200: #262626;
+  --stone-300: #363636;
+  --stone-400: #6b6b6b;
+  --stone-500: #9a9a9a;
+  --stone-600: #b8b8b8;
+  --stone-700: #d0d0d0;
+  --stone-800: #e3e3e3;
+  --stone-900: #f2f2f2;
+  --stone-950: #fafafa;
   --emerald-50: #0d2416;
   --emerald-100: #10351f;
   --emerald-200: #134a2a;
@@ -266,13 +285,24 @@
 }
 
 html { background: var(--canvas); }
-body { color: var(--stone-900); background: var(--canvas); font-weight: 450; -webkit-tap-highlight-color: transparent; }
+body { color: var(--stone-900); background: var(--canvas); font-weight: 450; font-feature-settings: 'tnum' 1, 'cv11' 1; -webkit-tap-highlight-color: transparent; }
 .h-13 { height: 3.25rem; }
 
 /* Hatched fill, as on the reference's empty bars. */
 .hatch {
   background-image: repeating-linear-gradient(-45deg, var(--line) 0 2px, transparent 2px 7px);
 }
+/* Stronger hatch for empty bar tracks, as in the reference allocation chart. */
+.hatch-kuat {
+  background-color: var(--panel-2);
+  background-image: repeating-linear-gradient(-45deg, rgba(128,128,128,0.16) 0 2px, transparent 2px 8px);
+}
+/* Hatch on colored tiles (white lines at low opacity). */
+.hatch-terang { background-image: repeating-linear-gradient(-45deg, rgba(255,255,255,0.14) 0 1.5px, transparent 1.5px 7px); }
+.angka { font-variant-numeric: tabular-nums; letter-spacing: -0.035em; font-weight: 500; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.kartu-bayang { box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 1px 2px rgba(0,0,0,0.04); }
 
 @keyframes naik {
   from { transform: translateY(12px); opacity: 0; }

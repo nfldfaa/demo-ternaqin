@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Bell, Boxes, ClipboardList, Home, LayoutGrid, LogIn, LogOut, Moon, QrCode, ReceiptText, ShieldCheck, ShoppingBag, Store, Sun, User, Users, Wallet, Wifi, WifiOff, Wrench,
+  Bell, Boxes, Check, ChevronDown, ClipboardList, Home, LayoutGrid, LogIn, LogOut, Moon, QrCode, ReceiptText, ScanLine, ShieldCheck, ShoppingBag, Store, Sun, User, Users, Wallet, Wifi, WifiOff, Wrench,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { cx } from "@/lib/util";
@@ -123,59 +123,81 @@ export function useMe() {
   return { me, ws };
 }
 
-function Samping({ me, ws, path, unread }: { me: Persona; ws?: Usaha; path: string; unread: number }) {
+function IkonBulat({ href, onClick, label, children, className }: { href?: string; onClick?: () => void; label: string; children: ReactNode; className?: string }) {
+  const cls = cx("relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-panel text-stone-700 transition hover:bg-panel-2 md:h-11 md:w-11", className);
+  return href ? <Link href={href} aria-label={label} title={label} className={cls}>{children}</Link> : <button type="button" onClick={onClick} aria-label={label} title={label} className={cls}>{children}</button>;
+}
+
+/** Usaha lain dalam satu grup yang bisa dibuka pemilik. */
+function useRuangKerja(me?: Persona, ws?: Usaha) {
+  const usaha = useStore((s) => s.usaha);
+  if (!me || !ws || me.lapis !== "pemilik") return [] as Usaha[];
+  const grup = usaha.filter((u) => u.grup === ws.grup);
+  return grup.length > 1 ? grup : [];
+}
+
+function MenuAkun({ me, ws, unread }: { me: Persona; ws?: Usaha; unread: number }) {
+  const [buka, setBuka] = useState(false);
   const router = useRouter();
   const keluar = useStore((s) => s.keluar);
-  const { utama, lain } = menuSamping(me, ws?.jenis);
+  const pindah = useStore((s) => s.pindahUsaha);
+  const ruang = useRuangKerja(me, ws);
+  const { lain } = menuSamping(me, ws?.jenis);
   const portal = portalUntuk(me, ws?.jenis);
-  const item = (n: Nav) => {
-    const aktif = aktifDi(path, n.href);
-    const Icon = n.icon;
-    return (
-      <Link key={n.href} href={n.href} title={n.label} className={cx("relative flex items-center rounded-2xl transition md:flex-col md:gap-1 md:px-1 md:py-2.5 md:text-[10.5px] lg:flex-row lg:gap-3 lg:px-3.5 lg:py-2.5 lg:text-[14px]", aktif ? "bg-brand font-semibold text-on-brand" : "font-medium text-stone-600 hover:bg-panel-2 hover:text-stone-900")}>
-        <Icon size={19} strokeWidth={aktif ? 2.3 : 1.9} className="shrink-0" />
-        <span className="truncate md:max-w-full">{n.label}</span>
-        {n.href === "/notifikasi" && unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent-orange px-1 text-[10px] font-bold text-white md:absolute md:right-2 md:top-1.5 lg:static lg:ml-auto">{unread}</span>}
-      </Link>
-    );
-  };
+  useEffect(() => {
+    if (!buka) return;
+    const tutup = (e: KeyboardEvent) => e.key === "Escape" && setBuka(false);
+    window.addEventListener("keydown", tutup);
+    return () => window.removeEventListener("keydown", tutup);
+  }, [buka]);
   return (
-    <aside className="sticky top-0 z-30 hidden h-dvh shrink-0 flex-col border-r border-line bg-panel md:flex md:w-[88px] lg:w-[264px]">
-      <Link href={berandaUntuk(me, ws?.jenis)} className="flex h-[72px] items-center justify-center px-6 lg:justify-start" aria-label="Beranda">
-        <span className="lg:hidden"><Logo size={40} /></span>
-        <span className="hidden lg:block"><LogoLengkap height={28} className="text-stone-900" /></span>
-      </Link>
-      {ws && (
-        <div className="mx-4 mb-2 hidden rounded-2xl border border-line bg-panel-2 px-3.5 py-3 lg:block">
-          <div className="truncate text-sm font-semibold text-stone-900">{ws.nama}</div>
-          <div className="mt-0.5 truncate text-xs text-stone-500">{ws.kota}</div>
-        </div>
-      )}
-      {portal && (
-        <div className="mx-4 mb-1 hidden lg:block">
-          <span className={cx("inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold", portal.internal ? "bg-stone-900 text-stone-50" : "bg-emerald-50 text-emerald-800")}>Dashboard {portal.judul}</span>
-        </div>
-      )}
-      <nav className="flex-1 overflow-y-auto px-2.5 py-3 lg:px-4">
-        <div className="mb-1.5 hidden px-3.5 text-[11px] font-semibold uppercase tracking-wider text-stone-400 lg:block">Menu</div>
-        <div className="space-y-1">{utama.map(item)}</div>
-        <div className="mx-3 my-3 h-px bg-line lg:hidden" />
-        <div className="mb-1.5 mt-5 hidden px-3.5 text-[11px] font-semibold uppercase tracking-wider text-stone-400 lg:block">Lainnya</div>
-        <div className="space-y-1">{lain.map(item)}</div>
-      </nav>
-      <div className="border-t border-line p-2.5 lg:p-4">
-        <div className="hidden items-center gap-3 lg:flex">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-panel-2 text-xl">{me.avatar}</span>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-semibold text-stone-900">{me.nama}</div>
-            <div className="truncate text-xs text-stone-500">{me.peran}</div>
+    <div className="relative shrink-0">
+      <button type="button" onClick={() => setBuka(!buka)} aria-expanded={buka} aria-label="Menu akun" className="flex h-10 items-center gap-2 rounded-full border border-line bg-panel py-1 pl-1 pr-1 text-sm font-medium text-stone-800 transition hover:bg-panel-2 md:h-11 md:pr-3">
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-panel-2 text-base md:h-9 md:w-9">{me.avatar}</span>
+        <span className="hidden max-w-28 truncate lg:block">{me.nama}</span>
+        <ChevronDown size={16} className={cx("hidden text-stone-500 transition md:block", buka && "rotate-180")} />
+      </button>
+      {buka && (
+        <>
+          <button type="button" aria-label="Tutup menu" className="fixed inset-0 z-40 cursor-default" onClick={() => setBuka(false)} />
+          <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-[min(300px,calc(100vw-24px))] overflow-hidden rounded-[24px] border border-line bg-panel p-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.5)] animate-[naik_.15s_ease-out]">
+            <div className="flex items-center gap-3 rounded-[18px] bg-panel-2 px-3 py-3">
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-panel text-xl">{me.avatar}</span>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-semibold text-stone-900">{me.nama}</div>
+                <div className="truncate text-xs text-stone-500">{me.peran}{me.tugas ? ` · ${me.tugas}` : ""}{portal ? ` · ${portal.judul}` : ""}</div>
+              </div>
+            </div>
+            {ruang.length > 0 && (
+              <div className="mt-2 border-b border-line pb-2">
+                <div className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">Ruang kerja</div>
+                {ruang.map((u) => (
+                  <button key={u.id} type="button" onClick={() => { setBuka(false); if (u.id !== ws?.id) { pindah(u.id); router.push(berandaUntuk(me, u.jenis)); } }} className="flex w-full items-center gap-3 rounded-[14px] px-3 py-2.5 text-left text-sm hover:bg-panel-2">
+                    <span className={cx("h-2.5 w-2.5 shrink-0 rounded-full", u.id === ws?.id ? "bg-tile-green" : "bg-stone-300")} />
+                    <span className="min-w-0 flex-1"><span className="block truncate font-medium text-stone-900">{u.nama}</span><span className="block truncate text-xs text-stone-500">{u.kota}</span></span>
+                    {u.id === ws?.id && <Check size={16} className="text-brand" />}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="mt-1">
+              {lain.map((n) => {
+                const Icon = n.icon;
+                return (
+                  <Link key={n.href} href={n.href} onClick={() => setBuka(false)} className="flex items-center gap-3 rounded-[14px] px-3 py-2.5 text-sm font-medium text-stone-700 hover:bg-panel-2 hover:text-stone-900">
+                    <Icon size={18} />{n.label}
+                    {n.href === "/notifikasi" && unread > 0 && <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-tile-orange px-1.5 text-[10px] font-bold text-white">{unread}</span>}
+                  </Link>
+                );
+              })}
+              <button type="button" onClick={() => { setBuka(false); keluar(); router.push(portal ? `/masuk/${portal.id}` : "/masuk"); }} className="flex w-full items-center gap-3 rounded-[14px] px-3 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50">
+                <LogOut size={18} />Keluar
+              </button>
+            </div>
           </div>
-        </div>
-        <button onClick={() => { keluar(); router.push(portal ? `/masuk/${portal.id}` : "/masuk"); }} title="Keluar" className="mt-0 flex w-full items-center justify-center gap-2 rounded-2xl py-2.5 text-[10.5px] font-medium text-stone-600 hover:bg-panel-2 hover:text-red-700 md:flex-col md:gap-1 lg:mt-3 lg:flex-row lg:border lg:border-line lg:text-sm">
-          <LogOut size={18} />Keluar
-        </button>
-      </div>
-    </aside>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -201,72 +223,85 @@ export function Shell({ children }: { children: ReactNode }) {
     return <div className="min-h-dvh grid place-items-center text-stone-400 text-sm">Memuat TernaQin…</div>;
 
   const toastEl = toast && (
-    <div className="fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-full bg-stone-900 px-4 py-2 text-sm text-stone-50 shadow-lg animate-[naik_.2s_ease-out] max-w-[90vw] text-center md:bottom-8">{toast}</div>
+    <div className="fixed bottom-28 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-full bg-nav-aktif px-4 py-2.5 text-center text-sm font-medium text-on-nav-aktif shadow-lg animate-[naik_.2s_ease-out] md:bottom-8">{toast}</div>
   );
 
   if (halamanAuth(path)) return <>{children}{toastEl}</>;
 
-  const ikonBulat = "grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-panel text-stone-700 transition hover:bg-panel-2";
   const nav = navUntuk(me, ws?.jenis);
-  const adaSamping = !!me && nav.length > 0;
+  const adaNav = !!me && nav.length > 0;
   const isPublik = PUBLIK.includes(path) || path.startsWith("/q/");
   const unread = me ? notif.filter((n) => !n.dibaca && (n.untuk === me.id || n.untuk === me.usahaId)).length : 0;
-  const lebar = LEBAR.includes(path);
+  const { utama } = menuSamping(me, ws?.jenis);
   const portal = me ? portalUntuk(me, ws?.jenis) : undefined;
+  const lebarMaks = "max-w-[1320px]";
 
   return (
-    <div className="min-h-dvh md:flex">
-      {adaSamping && <Samping me={me} ws={ws} path={path} unread={unread} />}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center gap-2 bg-body/85 px-4 py-3 backdrop-blur-md md:border-b md:border-line md:px-6 md:py-3.5 lg:px-8">
-          <Link href={me ? berandaUntuk(me, ws?.jenis) : "/"} className={cx("flex items-center gap-2.5 min-w-0 flex-1 rounded-full border border-line bg-panel py-1 pl-1 pr-3.5", adaSamping && "md:hidden", !me && "md:max-w-fit md:border-0 md:bg-transparent md:p-0")}>
-            {me ? <Logo /> : <><span className="md:hidden"><Logo /></span><span className="hidden md:block"><LogoLengkap height={28} className="text-stone-900" /></span></>}
-            <div className={cx("min-w-0", !me && "md:hidden")}>
-              <div className="text-[13px] font-semibold leading-tight truncate text-stone-900">{ws?.nama ?? (me ? me.nama : "TernaQin")}</div>
-              <div className="text-[11px] text-stone-500 leading-tight truncate">{me ? `${me.nama} · ${me.peran}${me.tugas ? ` (${me.tugas})` : ""}` : "Belum masuk"}</div>
-            </div>
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-30 bg-body/80 backdrop-blur-xl">
+        <div className={cx("mx-auto flex flex-wrap items-center gap-2 px-3 py-2.5 md:gap-2.5 md:px-6 md:py-3 lg:flex-nowrap lg:px-8", lebarMaks)}>
+          <Link href={me ? berandaUntuk(me, ws?.jenis) : "/"} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full border border-line bg-panel py-1 pl-1 pr-4 md:h-11 md:flex-none lg:max-w-[260px] xl:max-w-[300px]" aria-label="Beranda">
+            <Logo size={34} />
+            <span className="min-w-0">
+              <span className="block truncate text-[13px] font-semibold leading-tight text-stone-900">{ws?.nama ?? "TernaQin"}</span>
+              <span className="block truncate text-[11px] leading-tight text-stone-500">{me ? (portal ? `Dashboard ${portal.judul}` : me.peran) : "Belum masuk"}</span>
+            </span>
           </Link>
-          {adaSamping && (
-            <div className="hidden min-w-0 flex-1 md:block">
-              <div className="truncate text-[15px] font-semibold text-stone-900">{ws?.nama ?? "TernaQin"}</div>
-              <div className="truncate text-xs text-stone-500">{portal ? `Dashboard ${portal.judul}` : me?.peran} · {me?.nama}</div>
-            </div>
+
+          {adaNav && (
+            <nav aria-label="Menu utama" className="order-last hidden w-full md:block lg:order-none lg:w-auto lg:min-w-0 lg:flex-1 lg:flex lg:justify-center">
+              <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-full border border-line bg-panel p-1">
+                {utama.map((n) => {
+                  const aktif = aktifDi(path, n.href);
+                  return (
+                    <Link key={n.href} href={n.href} className={cx("shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-[14px] font-medium transition xl:px-5", aktif ? "bg-nav-aktif text-on-nav-aktif" : "text-stone-600 hover:bg-panel-2 hover:text-stone-900")}>
+                      {n.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            </nav>
           )}
-          {!me && <div className="hidden flex-1 md:block" />}
-          {ws?.jenis === "peternakan" && (
-            <button onClick={() => setOffline(!offline)} className={cx("flex h-10 items-center gap-1 rounded-full border px-3 text-[11px] font-semibold", offline ? "border-amber-200 bg-amber-50 text-amber-800" : "border-line bg-panel text-emerald-700")} title="Simulasi sinyal">
-              {offline ? <WifiOff size={13} /> : <Wifi size={13} />}{offline ? `Offline${antre ? ` · ${antre}` : ""}` : "Online"}
-            </button>
-          )}
-          {me && (
-            <Link href="/notifikasi" className={cx(ikonBulat, "relative")} aria-label="Notifikasi">
-              <Bell size={18} />
-              {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent-orange px-1 text-[10px] font-bold text-white ring-2 ring-body">{unread}</span>}
-            </Link>
-          )}
-          <button onClick={ganti} className={ikonBulat} aria-label={tema === "gelap" ? "Pakai mode terang" : "Pakai mode gelap"}>{tema === "gelap" ? <Sun key="sun" size={18} className="ikon-tema" /> : <Moon key="moon" size={18} className="ikon-tema" />}</button>
-          {me && <Link href="/akun" className="hidden h-10 items-center gap-2 rounded-full border border-line bg-panel py-1 pl-1 pr-3.5 text-sm font-medium text-stone-800 hover:bg-panel-2 md:flex"><span className="grid h-8 w-8 place-items-center rounded-full bg-panel-2 text-base">{me.avatar}</span><span className="max-w-32 truncate">{me.nama}</span></Link>}
-          {!me && <Link href={`/masuk?lanjut=${encodeURIComponent(path)}`} className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-on-brand"><LogIn size={16} />Masuk</Link>}
-        </header>
-        <main className={cx("mx-auto w-full px-4 pt-2 md:px-6 md:pt-6 lg:px-8", lebar && adaSamping ? "max-w-[1200px]" : "max-w-3xl", adaSamping ? "pb-32 md:pb-12" : "pb-12")}>
-          {!me && !isPublik ? (
-            <div className="py-16 text-center">
-              <p className="text-stone-600 mb-4">Masuk dulu untuk membuka halaman ini.</p>
-              <Button href={`/masuk?lanjut=${encodeURIComponent(path)}`}><LogIn size={17} />Masuk</Button>
-            </div>
-          ) : children}
-        </main>
-      </div>
-      {adaSamping && (
-        <nav className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 px-3 pb-[max(12px,env(safe-area-inset-bottom))] md:hidden">
-          <div className="flex gap-1 rounded-full border border-line bg-panel/90 p-1.5 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.35)] backdrop-blur-md">
+          {!adaNav && <div className="hidden flex-1 md:block" />}
+
+          <div className="flex shrink-0 items-center gap-1.5 md:ml-auto md:gap-2 lg:ml-0">
+            {ws?.jenis === "peternakan" && (
+              <button onClick={() => setOffline(!offline)} className={cx("flex h-10 items-center gap-1.5 rounded-full border px-3 text-[12px] font-semibold md:h-11 md:px-4", offline ? "border-amber-200 bg-amber-50 text-amber-800" : "border-line bg-panel text-stone-700")} title="Simulasi sinyal">
+                {offline ? <WifiOff size={15} /> : <Wifi size={15} className="text-tile-green" />}
+                <span className="hidden sm:inline">{offline ? `Offline${antre ? ` · ${antre}` : ""}` : "Online"}</span>
+                {offline && antre > 0 && <span className="sm:hidden">{antre}</span>}
+              </button>
+            )}
+            {me && <IkonBulat href="/pindai" label="Pindai QR" className="hidden sm:grid"><ScanLine size={18} /></IkonBulat>}
+            {me && (
+              <IkonBulat href="/notifikasi" label="Notifikasi">
+                <Bell size={18} />
+                {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-tile-orange px-1 text-[10px] font-bold text-white ring-2 ring-body">{unread}</span>}
+              </IkonBulat>
+            )}
+            <IkonBulat onClick={ganti} label={tema === "gelap" ? "Pakai mode terang" : "Pakai mode gelap"}>{tema === "gelap" ? <Sun key="sun" size={18} className="ikon-tema" /> : <Moon key="moon" size={18} className="ikon-tema" />}</IkonBulat>
+            {me ? <MenuAkun me={me} ws={ws} unread={unread} /> : <Link href={`/masuk?lanjut=${encodeURIComponent(path)}`} className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-on-brand md:h-11"><LogIn size={16} />Masuk</Link>}
+          </div>
+        </div>
+      </header>
+      <main className={cx("mx-auto w-full px-3 pt-2 md:px-6 md:pt-4 lg:px-8", lebarMaks, adaNav ? "pb-32 md:pb-14" : "pb-14")}>
+        {!me && !isPublik ? (
+          <div className="py-16 text-center">
+            <p className="text-stone-600 mb-4">Masuk dulu untuk membuka halaman ini.</p>
+            <Button href={`/masuk?lanjut=${encodeURIComponent(path)}`}><LogIn size={17} />Masuk</Button>
+          </div>
+        ) : <div className={cx(!LEBAR.includes(path) && "mx-auto max-w-3xl")}>{children}</div>}
+      </main>
+      {adaNav && (
+        <nav aria-label="Menu bawah" className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 px-3 pb-[max(12px,env(safe-area-inset-bottom))] md:hidden">
+          <div className="flex gap-1 rounded-full border border-line bg-panel/90 p-1.5 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.45)] backdrop-blur-xl">
             {nav.map((n) => {
               const aktif = aktifDi(path, n.href);
               const Icon = n.icon;
               return (
-                <Link key={n.href} href={n.href} className={cx("flex flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[10.5px] font-medium transition", aktif ? "bg-stone-900 text-stone-50" : "text-stone-500 hover:text-stone-900")}>
+                <Link key={n.href} href={n.href} className={cx("flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full py-2 text-[10.5px] font-medium transition", aktif ? "bg-nav-aktif text-on-nav-aktif" : "text-stone-500 hover:text-stone-900")}>
                   <Icon size={19} strokeWidth={aktif ? 2.3 : 1.8} />
-                  {n.label}
+                  <span className="max-w-full truncate px-0.5">{n.label}</span>
                 </Link>
               );
             })}

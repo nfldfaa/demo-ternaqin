@@ -6,7 +6,7 @@ export type Tema = "terang" | "gelap";
 const KUNCI = "ternaqin-tema";
 
 // Runs before React hydrates (see layout.tsx) so the page never flashes the wrong theme.
-export const SKRIP_TEMA = `(function(){try{var t=localStorage.getItem("${KUNCI}");var d=t?t==="gelap":window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",d);}catch(e){}})();`;
+export const SKRIP_TEMA = `(function(){try{var t=localStorage.getItem("${KUNCI}");var d=t?t==="gelap":true;document.documentElement.classList.toggle("dark",d);}catch(e){}})();`;
 
 export function useTema() {
   const [tema, setTemaState] = useState<Tema>("terang");
@@ -21,7 +21,7 @@ export function useTema() {
     document.documentElement.classList.toggle("dark", t === "gelap");
     try { localStorage.setItem(KUNCI, t); } catch {}
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", t === "gelap" ? "#0c0e0c" : "#f6f7f6");
+    if (meta) meta.setAttribute("content", t === "gelap" ? "#090909" : "#e9eae9");
   };
   // Switch with an animation: a circle grows from the toggle button (View Transitions),
   // or colors fade smoothly in browsers without it. Skipped when the user prefers less motion.

@@ -34,7 +34,7 @@ export default function Inventaris() {
       <Header title="Inventaris" back="/peternakan" sub="Stok pakan, obat, vaksin, dan alat" />
       {kategori.map((k) => (
         <Section key={k} title={k}>
-          <div className="grid gap-2 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
             {barang.filter((b) => b.kategori === k).map((b) => {
               const kurang = b.stok < b.minimum;
               return (

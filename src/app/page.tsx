@@ -27,18 +27,18 @@ export default function Beranda() {
     <div className="min-h-dvh">
       <header className="sticky top-0 z-20 border-b border-line bg-body/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-5 py-3.5 md:px-8">
-          <Link href="/" aria-label="Beranda TernaQin" className="flex-1"><LogoLengkap height={30} className="text-stone-900" /></Link>
-          <nav className="hidden items-center gap-6 text-sm font-medium text-stone-600 md:flex">
-            <a href="#alur" className="hover:text-stone-900">Cara kerja</a>
-            <a href="#peran" className="hover:text-stone-900">Masuk per peran</a>
-            <Link href="/q/LI-0001" className="hover:text-stone-900">Contoh QR</Link>
+          <Link href="/" aria-label="Beranda TernaQin" className="min-w-0 flex-1"><LogoLengkap height={30} className="text-stone-900" /></Link>
+          <nav className="hidden items-center gap-1 rounded-full border border-line bg-panel p-1 text-sm font-medium text-stone-600 md:flex">
+            <a href="#alur" className="rounded-full bg-nav-aktif px-4 py-2 text-on-nav-aktif">Cara kerja</a>
+            <a href="#peran" className="rounded-full px-4 py-2 hover:text-stone-900">Masuk per peran</a>
+            <Link href="/q/LI-0001" className="rounded-full px-4 py-2 hover:text-stone-900">Contoh QR</Link>
           </nav>
           <button onClick={ganti} className={ikonBulat} aria-label={tema === "gelap" ? "Pakai mode terang" : "Pakai mode gelap"}>{tema === "gelap" ? <Sun key="sun" size={18} className="ikon-tema" /> : <Moon key="moon" size={18} className="ikon-tema" />}</button>
           {me ? (
             <Button href={berandaUntuk(me, ws?.jenis)} size="sm"><LayoutDashboard size={15} />Dashboard</Button>
           ) : (
             <>
-              <Button href="/daftar" size="sm" variant="outline" className="hidden sm:inline-flex">Daftar</Button>
+              <span className="hidden sm:contents"><Button href="/daftar" size="sm" variant="outline">Daftar</Button></span>
               <Button href="/masuk" size="sm"><LogIn size={15} />Masuk</Button>
             </>
           )}

@@ -35,7 +35,7 @@ export function saranUntuk(st: Data, usahaId: string, now = Date.now()): Saran[]
       if (now - t.tanggalTimbang > 10 * HARI)
         out.push({ id: `timbang-${t.id}`, tingkat: "info", judul: `${t.nama} belum ditimbang ${Math.floor((now - t.tanggalTimbang) / HARI)} hari`, isi: "Timbang rutin membantu memantau pertumbuhan dan jadi pembanding di gerbang RPH.", link: `/peternakan/ternak/${t.id}` });
       if (t.masaHentiSampai && t.masaHentiSampai > now)
-        out.push({ id: `henti-${t.id}`, tingkat: "info", judul: `${t.nama} dalam masa henti obat`, isi: `Belum boleh dijual atau dikirim ke Rumah Potong sampai ${tgl(t.masaHentiSampai)}.`, link: `/peternakan/ternak/${t.id}` });
+        out.push({ id: `henti-${t.id}`, tingkat: "info", judul: `${t.nama} dalam masa henti obat`, isi: `Belum boleh dijual atau dikirim ke Rumah Potong sampai ${tgl(t.masaHentiSampai)}.${t.kelamin === "Betina" && t.betinaProduktif ? " Susu hasil perah selama masa ini dibuang." : ""}`, link: `/peternakan/ternak/${t.id}` });
     }
     const tawar = st.tawaran.filter((w) => w.status === "terbuka" && st.ternak.find((t) => t.id === w.ternakId)?.pemegangId === usahaId).length;
     if (tawar) out.push({ id: "tawar", tingkat: "perhatian", judul: `${tawar} tawaran menunggu jawaban`, isi: "Tidak ada batas waktu, tetapi pembeli menunggu kabar.", link: "/peternakan/penjualan", aksi: "Jawab tawaran" });

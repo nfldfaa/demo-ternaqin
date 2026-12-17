@@ -57,7 +57,7 @@ function Isi() {
         { v: "titip", label: "Titipan", n: semua.filter((t) => t.status === "titipan").length },
         { v: "keluar", label: "Sudah keluar" },
       ]} />
-      <div className="grid gap-2 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3">
         {daftar.length === 0 && <Empty>Tidak ada ternak di sini.</Empty>}
         {daftar.map((t) => (
           <Card key={t.id} href={`/peternakan/ternak/${t.id}`} className="!p-3 flex items-center gap-3">

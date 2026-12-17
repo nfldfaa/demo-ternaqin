@@ -26,6 +26,8 @@ export interface State extends Data {
   setPersona: (id: string | null) => void;
   masuk: (email: string, sandi: string) => { ok: true; persona: Persona } | { ok: false; pesan: string };
   keluar: () => void;
+  /** Pemilik dengan beberapa usaha dalam satu grup berpindah ruang kerja. */
+  pindahUsaha: (usahaId: string) => void;
   daftar: (d: DataDaftar) => { ok: true; email: string } | { ok: false; pesan: string };
   tambahAnggota: (d: { nama: string; email: string; telepon?: string; peran: string; lapis: Lapis }) => { ok: true; sandi: string } | { ok: false; pesan: string };
   ubahAnggota: (pid: string, patch: Partial<Pick<Persona, "peran" | "lapis" | "aktif">>) => void;
@@ -128,6 +130,13 @@ export const useStore = create<State>()(
           return { ok: true, persona: p };
         },
         keluar: () => set({ personaId: null, toast: "Anda sudah keluar" }),
+        pindahUsaha: (uid) => {
+          const p = me();
+          const asal = s().usaha.find((u) => u.id === p?.usahaId);
+          const tujuan = s().usaha.find((u) => u.id === uid);
+          if (!p || p.lapis !== "pemilik" || !asal || !tujuan || asal.grup !== tujuan.grup) return;
+          set((st) => ({ persona: st.persona.map((x) => (x.id === p.id ? { ...x, usahaId: uid } : x)), toast: `Ruang kerja: ${tujuan.nama}` }));
+        },
         daftar: (d) => {
           const e = d.email.trim().toLowerCase();
           if (s().persona.some((x) => x.email.toLowerCase() === e)) return { ok: false, pesan: "Email ini sudah dipakai akun lain." };
@@ -208,6 +217,8 @@ export const useStore = create<State>()(
           const anggotaSetara = s().persona.filter((x) => x.usahaId === p.usahaId && x.id !== p.id && x.lapis !== "pekerja");
           const baru: Catatan[] = ids.map((tid, i) => {
             const cid = id("C");
+            const tr = s().ternak.find((x) => x.id === tid);
+            const dibuang = jenis === "perah" && !!tr?.masaHentiSampai && tr.masaHentiSampai > now;
             const status: Catatan["status"] = s().offline
               ? "antre_offline"
               : p.lapis === "pekerja"
@@ -216,7 +227,7 @@ export const useStore = create<State>()(
                   ? "disetujui"
                   : "disetujui_sendiri";
             return {
-              id: cid, ternakId: tid, usahaId: p.usahaId ?? "u-sr", jenis, ringkas, nilai, pelaksanaId: pelaksanaId ?? p.id,
+              id: cid, ternakId: tid, usahaId: p.usahaId ?? "u-sr", jenis, ringkas: dibuang ? `${ringkas} (dibuang, masa henti obat)` : ringkas, nilai: dibuang ? 0 : nilai, pelaksanaId: pelaksanaId ?? p.id,
               pencatatId: p.id, waktu: now + i, diterimaServer: s().offline ? undefined : now + 1500,
               perangkat: PERANGKAT[p.id] ?? "Browser", status, disetujuiOleh: status === "disetujui" ? p.id : undefined,
               hash: sidik(`${cid}|${tid}|${jenis}|${ringkas}`),
@@ -636,7 +647,7 @@ export const useStore = create<State>()(
       }
     },
     {
-      name: "ternaqin-demo-v3",
+      name: "ternaqin-demo-v4",
       storage: createJSONStorage(() => localStorage),
       partialize: (st) => {
         const { toast: _t, ...rest } = st;

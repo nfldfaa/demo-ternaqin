@@ -32,6 +32,7 @@ export interface Data {
 
 export const USAHA: Usaha[] = [
   { id: "u-sr", nama: "Peternakan Sumber Rejeki", jenis: "peternakan", kota: "Boyolali", alamat: "Desa Mojosongo, Boyolali, Jawa Tengah", lat: -7.5306, lng: 110.6, grup: "g-darto", rekamJejak: 92 },
+  { id: "u-sk", nama: "Sumber Rejeki Kambing Perah", jenis: "peternakan", kota: "Klaten", alamat: "Kec. Jatinom, Klaten, Jawa Tengah", lat: -7.6, lng: 110.6, grup: "g-darto", rekamJejak: 90 },
   { id: "u-lm", nama: "Peternakan Lembu Makmur", jenis: "peternakan", kota: "Salatiga", alamat: "Kec. Tingkir, Salatiga, Jawa Tengah", lat: -7.3405, lng: 110.508, grup: "g-yusuf", rekamJejak: 81 },
   { id: "u-rph", nama: "RPH Sentosa Semarang", jenis: "rph", kota: "Semarang", alamat: "Jl. Industri Raya, Semarang, Jawa Tengah", lat: -7.0051, lng: 110.4381, grup: "g-wulan", halal: true, rekamJejak: 95 },
   { id: "u-tdb", nama: "Toko Daging Barokah", jenis: "penjual", kota: "Semarang", alamat: "Jl. Pandanaran, Semarang", lat: -6.9844, lng: 110.4153, grup: "g-bayu", jenisTempat: "Toko daging", rekamJejak: 88 },
@@ -103,6 +104,10 @@ export function buatSeed(now = Date.now()): Data {
     t({ id: "TQ-SR-0009", nama: "Perkasa", jenis: "Sapi", ras: "Simental", kelamin: "Jantan", bobot: 512, kandang: "Kandang A", warna: "#78350f", lahir: lalu(800), status: "dipotong", pemegangId: "u-rph", pemilikId: "u-rph", pemilikNama: "RPH Sentosa Semarang", tanggalTimbang: lalu(4) }),
     t({ id: "TQ-SR-0010", nama: "Wira", jenis: "Kambing", ras: "Kacang", kelamin: "Jantan", bobot: 31, kandang: "Kandang C", warna: "#57534e", lahir: lalu(400), status: "siap_jual", harga: 2_400_000, bolehTitip: false }),
     t({ id: "TQ-SR-0011", nama: "Gembul", jenis: "Domba", ras: "Garut", kelamin: "Jantan", bobot: 45, kandang: "Kandang C", warna: "#e7e5e4", lahir: lalu(450), status: "titipan", pemilikId: "p-andi", pemilikNama: "Andi Pratama", tarifRawat: 15_000 }),
+    t({ id: "TQ-SK-0001", nama: "Lestari", jenis: "Kambing", ras: "Saanen", kelamin: "Betina", betinaProduktif: true, bobot: 58, kandang: "Kandang Perah 1", warna: "#fafaf9", lahir: lalu(950), pemegangId: "u-sk", pemilikId: "u-sk", pemilikNama: "Sumber Rejeki Kambing Perah" }),
+    t({ id: "TQ-SK-0002", nama: "Ayu", jenis: "Kambing", ras: "Etawa", kelamin: "Betina", betinaProduktif: true, bobot: 49, kandang: "Kandang Perah 1", warna: "#e7e5e4", lahir: lalu(870), pemegangId: "u-sk", pemilikId: "u-sk", pemilikNama: "Sumber Rejeki Kambing Perah", masaHentiSampai: hari0 + 3 * HARI }),
+    t({ id: "TQ-SK-0003", nama: "Dewi", jenis: "Kambing", ras: "Sapera", kelamin: "Betina", betinaProduktif: true, bobot: 54, kandang: "Kandang Perah 2", warna: "#f5f5f4", lahir: lalu(1010), pemegangId: "u-sk", pemilikId: "u-sk", pemilikNama: "Sumber Rejeki Kambing Perah" }),
+    t({ id: "TQ-SK-0004", nama: "Jago", jenis: "Kambing", ras: "Etawa", kelamin: "Jantan", bobot: 66, kandang: "Kandang Pejantan", warna: "#57534e", lahir: lalu(1200), pemegangId: "u-sk", pemilikId: "u-sk", pemilikNama: "Sumber Rejeki Kambing Perah" }),
     t({ id: "TQ-LM-0001", nama: "Raja", jenis: "Sapi", ras: "PO", kelamin: "Jantan", bobot: 410, kandang: "Kandang 1", warna: "#a8a29e", pemegangId: "u-rph", pemilikId: "u-rph", pemilikNama: "RPH Sentosa Semarang", status: "dipotong", tanggalTimbang: lalu(9) }),
     t({ id: "TQ-LM-0002", nama: "Kliwon", jenis: "Sapi", ras: "Madura", kelamin: "Jantan", bobot: 330, kandang: "Kandang 1", warna: "#b45309", pemegangId: "u-lm", pemilikId: "u-lm", pemilikNama: "Peternakan Lembu Makmur", status: "siap_jual", harga: 17_800_000, bolehTitip: false }),
   ];
@@ -132,6 +137,13 @@ export function buatSeed(now = Date.now()): Data {
   tambah({ ternakId: "TQ-SR-0004", usahaId: "u-sr", jenis: "kesehatan", ringkas: "Pincang kaki belakang kiri, nafsu makan turun", pelaksanaId: "p-joko", pencatatId: "p-joko", waktu: lalu(4, 7), status: "disetujui", disetujuiOleh: "p-rina" });
   tambah({ ternakId: "TQ-SR-0004", usahaId: "u-sr", jenis: "obat", ringkas: "Suntik antibiotik (drh. Fajar). Masa henti obat 9 hari", nilai: 9, pelaksanaId: "p-rina", pencatatId: "p-rina", waktu: lalu(4, 10), status: "disetujui", perangkat: "Android · HP Rina" });
   tambah({ ternakId: "TQ-SR-0001", usahaId: "u-sr", jenis: "vaksin", ringkas: "Vaksin SE (Septicaemia Epizootica)", pelaksanaId: "p-rina", pencatatId: "p-rina", waktu: lalu(30, 9), status: "disetujui", perangkat: "Android · HP Rina" });
+  for (let h = 6; h >= 1; h--) {
+    for (const [tid, l] of [["TQ-SK-0001", 1.8], ["TQ-SK-0002", 1.4], ["TQ-SK-0003", 1.6]] as const) {
+      const buang = tid === "TQ-SK-0002" && h <= 2;
+      tambah({ ternakId: tid, usahaId: "u-sk", jenis: "perah", ringkas: `Perah pagi: ${(l + (h % 3) * 0.1).toFixed(1).replace(".", ",")} liter${buang ? " (dibuang, masa henti obat)" : ""}`, nilai: buang ? 0 : l + (h % 3) * 0.1, pelaksanaId: "p-darto", pencatatId: "p-darto", waktu: lalu(h, 5.5), status: "disetujui_sendiri", perangkat: "Android · HP Darto" });
+    }
+  }
+  tambah({ ternakId: "TQ-SK-0002", usahaId: "u-sk", jenis: "obat", ringkas: "Obat mastitis (drh. Fajar). Masa henti obat 5 hari, susu dibuang", nilai: 5, pelaksanaId: "p-darto", pencatatId: "p-darto", waktu: lalu(2, 9), status: "disetujui_sendiri", perangkat: "Android · HP Darto" });
   tambah({ ternakId: "TQ-SR-0011", usahaId: "u-sr", jenis: "masuk", ringkas: "Dibeli Andi Pratama, dititipkan sampai 30 hari", pelaksanaId: "p-rina", pencatatId: "p-rina", waktu: lalu(6, 13), status: "disetujui", perangkat: "Android · HP Rina" });
   // catatan hari ini menunggu persetujuan
   for (const id of ["TQ-SR-0001", "TQ-SR-0002", "TQ-SR-0003"]) {

@@ -75,7 +75,7 @@ export default function Penjualan() {
       )}
 
       {tab === "pesanan" && (
-        <div className="grid gap-2 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
           {pesanan.map((p) => {
             const t = st.ternak.find((x) => x.id === p.ternakId)!;
             return (
@@ -92,7 +92,7 @@ export default function Penjualan() {
       )}
 
       {tab === "titip" && (
-        <div className="grid gap-2 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
           {titip.length === 0 && <Empty>Tidak ada titipan berjalan.</Empty>}
           {titip.map((p) => {
             const t = st.ternak.find((x) => x.id === p.ternakId)!;

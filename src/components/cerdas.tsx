@@ -1,32 +1,45 @@
 "use client";
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
+import { ArrowUpRight, Sparkles } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { saranUntuk } from "@/lib/cerdas";
 import { cx } from "@/lib/util";
 
-export function KartuCerdas({ usahaId, max = 4 }: { usahaId: string; max?: number }) {
+const WARNA = { penting: "bg-tile-orange", perhatian: "bg-tile-yellow", info: "bg-tile-blue" } as const;
+
+/** Saran Sistem Cerdas, ditampilkan seperti kartu "insight" pada referensi. */
+export function KartuCerdas({ usahaId, max = 4, polos }: { usahaId: string; max?: number; polos?: boolean }) {
   const st = useStore();
   const list = saranUntuk(st, usahaId).slice(0, max);
-  if (!list.length)
-    return <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-800">✨ Semua beres. Sistem Cerdas belum menemukan hal yang perlu perhatian.</div>;
+  const isi = !list.length ? (
+    <div className="hatch rounded-[20px] p-4 text-sm text-stone-600">Semua beres. Sistem Cerdas belum menemukan hal yang perlu perhatian.</div>
+  ) : (
+    <div className="space-y-2">
+      {list.map((s) => {
+        const body = (
+          <>
+            <span className={cx("mt-1 h-8 w-1 shrink-0 rounded-full", WARNA[s.tingkat as keyof typeof WARNA] ?? "bg-tile-blue")} />
+            <div className="min-w-0 flex-1">
+              <div className="text-[14px] font-medium leading-snug text-stone-900">{s.judul}</div>
+              <div className="mt-0.5 text-[12.5px] leading-relaxed text-stone-500">{s.isi}</div>
+            </div>
+            {s.link && <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-panel text-stone-700 transition group-hover:bg-nav-aktif group-hover:text-on-nav-aktif"><ArrowUpRight size={16} /></span>}
+          </>
+        );
+        const cls = "group flex items-start gap-3 rounded-[20px] bg-panel-2 p-3.5";
+        return s.link ? <Link key={s.id} href={s.link} className={cls} aria-label={s.aksi ?? s.judul}>{body}</Link> : <div key={s.id} className={cls}>{body}</div>;
+      })}
+    </div>
+  );
+  if (polos) return isi;
   return (
-    <div className="rounded-2xl border border-line bg-panel divide-y divide-line overflow-hidden">
-      <div className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-emerald-50 to-panel">
-        <Sparkles size={16} className="text-emerald-700" />
-        <span className="text-sm font-semibold">Sistem Cerdas</span>
-        <span className="text-[11px] text-stone-500 ml-auto">hanya memberi saran, tidak mengubah data</span>
+    <div className="kartu-bayang rounded-[var(--radius-container)] border border-line bg-panel p-4 md:p-5">
+      <div className="mb-3 flex items-center gap-2">
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-tile-green text-[#06130c]"><Sparkles size={15} /></span>
+        <span className="text-[16px] font-medium text-stone-900">Sistem Cerdas</span>
+        <span className="ml-auto hidden text-[11px] text-stone-500 sm:block">memberi saran, tidak mengubah data</span>
       </div>
-      {list.map((s) => (
-        <div key={s.id} className="flex gap-3 px-4 py-3">
-          <span className={cx("mt-1.5 h-2 w-2 shrink-0 rounded-full", s.tingkat === "penting" ? "bg-red-500" : s.tingkat === "perhatian" ? "bg-amber-500" : "bg-sky-500")} />
-          <div className="flex-1 min-w-0">
-            <div className="text-sm font-semibold leading-snug">{s.judul}</div>
-            <div className="text-xs text-stone-600 mt-0.5 leading-relaxed">{s.isi}</div>
-            {s.link && <Link href={s.link} className="mt-1 inline-block text-xs font-semibold text-emerald-700">{s.aksi ?? "Lihat"} →</Link>}
-          </div>
-        </div>
-      ))}
+      {isi}
     </div>
   );
 }

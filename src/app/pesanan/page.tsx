@@ -14,7 +14,7 @@ export default function DaftarPesanan() {
   return (
     <div>
       <Header title="Pesanan" sub="Pembelian dan penjualan ternak" />
-      <div className="grid gap-2 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
         {list.length === 0 && <Empty>Belum ada pesanan.</Empty>}
         {list.map((p) => {
           const t = st.ternak.find((x) => x.id === p.ternakId)!;

@@ -84,3 +84,12 @@ export function biayaLayanan(total: number) {
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
 }
+
+/** Rupiah ringkas untuk kartu angka: Rp 14,1 jt, Rp 2,4 M. */
+export function rupiahRingkas(n: number) {
+  const a = Math.abs(n);
+  if (a >= 1e9) return `Rp ${(n / 1e9).toLocaleString("id-ID", { maximumFractionDigits: 1 })} M`;
+  if (a >= 1e6) return `Rp ${(n / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt`;
+  if (a >= 1e3) return `Rp ${(n / 1e3).toLocaleString("id-ID", { maximumFractionDigits: 0 })} rb`;
+  return `Rp ${n.toLocaleString("id-ID")}`;
+}
