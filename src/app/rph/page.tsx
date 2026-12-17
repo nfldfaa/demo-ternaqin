@@ -61,7 +61,7 @@ export default function BerandaRph() {
 
       <Section title="Menuju RPH">
         {datang.length === 0 ? <Empty>Tidak ada ternak dalam perjalanan.</Empty> : (
-          <div className="space-y-2">
+          <div className="grid gap-2 lg:grid-cols-2">
             {datang.map((t) => (
               <Card key={t.id} className="!p-3 flex items-center gap-3">
                 <TernakAvatar t={t} size={40} />
@@ -75,7 +75,7 @@ export default function BerandaRph() {
 
       <Section title="Sedang diproses">
         {proses.length === 0 ? <Empty>Kosong.</Empty> : (
-          <div className="space-y-2">
+          <div className="grid gap-2 lg:grid-cols-2">
             {proses.map((p) => {
               const t = st.ternak.find((x) => x.id === p.ternakId)!;
               return (
@@ -91,7 +91,7 @@ export default function BerandaRph() {
       </Section>
 
       <Section title="Selesai terakhir">
-        <div className="space-y-2">
+        <div className="grid gap-2 lg:grid-cols-2">
           {selesai.slice(0, 4).map((p) => {
             const t = st.ternak.find((x) => x.id === p.ternakId)!;
             return (

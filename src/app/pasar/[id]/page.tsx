@@ -65,7 +65,7 @@ export default function DetailPasar() {
       {tawaranSaya && <div className="mb-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-900">Tawaran Anda {rupiah(tawaranSaya.harga)}{tawaranSaya.titipHari ? `, titip ${tawaranSaya.titipHari} hari` : ""} menunggu jawaban penjual. <button className="font-semibold underline" onClick={() => st.tarikTawaran(tawaranSaya.id)}>Tarik</button></div>}
 
       {bisa ? (
-        <div className="sticky bottom-20 grid grid-cols-2 gap-2 bg-stone-50/90 py-2 backdrop-blur">
+        <div className="sticky bottom-20 md:bottom-4 grid grid-cols-2 gap-2 bg-stone-50/90 py-2 backdrop-blur">
           <Button variant="outline" onClick={() => { setHarga(String(tawaranSaya?.harga ?? "")); setMode("tawar"); }}>{tawaranSaya ? "Ganti tawaran" : "Tawar"}</Button>
           <Button onClick={() => setMode("beli")}>Beli {rupiah(t.harga ?? 0)}</Button>
         </div>

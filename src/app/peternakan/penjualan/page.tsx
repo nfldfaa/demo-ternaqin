@@ -43,7 +43,7 @@ export default function Penjualan() {
       <Tabs value={tab} onChange={setTab} items={[{ v: "tawaran", label: "Tawaran", n: tawaran.length }, { v: "pesanan", label: "Pesanan" }, { v: "titip", label: "Titipan", n: titip.length }]} />
 
       {tab === "tawaran" && (
-        <div className="space-y-3">
+        <div className="grid items-start gap-3 lg:grid-cols-2">
           {tawaran.length === 0 && <Empty>Belum ada tawaran terbuka.</Empty>}
           {milik.filter((t) => tawaran.some((w) => w.ternakId === t.id)).map((t) => (
             <Card key={t.id}>
@@ -75,7 +75,7 @@ export default function Penjualan() {
       )}
 
       {tab === "pesanan" && (
-        <div className="space-y-2">
+        <div className="grid gap-2 lg:grid-cols-2">
           {pesanan.map((p) => {
             const t = st.ternak.find((x) => x.id === p.ternakId)!;
             return (
@@ -92,7 +92,7 @@ export default function Penjualan() {
       )}
 
       {tab === "titip" && (
-        <div className="space-y-2">
+        <div className="grid gap-2 lg:grid-cols-2">
           {titip.length === 0 && <Empty>Tidak ada titipan berjalan.</Empty>}
           {titip.map((p) => {
             const t = st.ternak.find((x) => x.id === p.ternakId)!;

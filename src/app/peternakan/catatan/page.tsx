@@ -72,7 +72,7 @@ function Isi() {
             <span>2. Pilih ternak ({pilih.length})</span>
             <button className="text-xs font-semibold text-emerald-700" onClick={() => setPilih(pilih.length === ternak.length ? [] : ternak.map((t) => t.id))}>{pilih.length === ternak.length ? "Kosongkan" : "Pilih semua"}</button>
           </div>
-          <div className="grid grid-cols-2 gap-2 mb-4">
+          <div className="grid grid-cols-2 gap-2 mb-4 md:grid-cols-3 xl:grid-cols-4">
             {ternak.map((t) => {
               const on = pilih.includes(t.id);
               return (
@@ -124,7 +124,7 @@ function Isi() {
       )}
 
       {tab === "riwayat" && (
-        <div className="space-y-2">
+        <div className="grid gap-2 lg:grid-cols-2">
           {st.catatan.filter((c) => c.usahaId === ws.id && (!pekerja || c.pencatatId === me.id)).sort((a, b) => b.waktu - a.waktu).slice(0, 40).map((c) => (
             <Card key={c.id} className="!p-0 !border-0 !shadow-none">
               <div className="text-[11px] text-stone-500 mb-1 px-1">{st.ternak.find((t) => t.id === c.ternakId)?.nama}</div>

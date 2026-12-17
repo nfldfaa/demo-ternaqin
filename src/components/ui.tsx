@@ -143,7 +143,7 @@ export function Row({ label, value }: { label: string; value: ReactNode }) {
 
 export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { v: T; label: string; n?: number }[] }) {
   return (
-    <div className="flex gap-1 rounded-full border border-line bg-panel p-1 mb-4 overflow-x-auto">
+    <div className="flex gap-1 rounded-full border border-line bg-panel p-1 mb-4 overflow-x-auto md:w-fit md:max-w-full">
       {items.map((it) => (
         <button key={it.v} onClick={() => onChange(it.v)} className={cx("flex-1 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition", value === it.v ? "bg-stone-900 text-stone-50" : "text-stone-600 hover:text-stone-900")}>
           {it.label}{it.n ? <span className="ml-1 rounded-full bg-brand px-1.5 text-[10px] font-bold text-on-brand">{it.n}</span> : null}

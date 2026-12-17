@@ -3,9 +3,10 @@ import { useRouter } from "next/navigation";
 import { ChevronRight, LogOut, Mail, Phone, RotateCcw, Sparkles, Users } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useMe } from "@/components/shell";
+import { portalUntuk } from "@/lib/portal";
 import { Badge, Button, Card, Header, Row, Section } from "@/components/ui";
 
-const LAPIS: Record<string, string> = { pemilik: "Admin usaha", pengelola: "Pengelola", pekerja: "Pekerja", pembeli: "Akun pembeli", tim: "Tim TernaQin" };
+const LAPIS: Record<string, string> = { pemilik: "Pemilik atau Admin usaha", pengelola: "Pengelola", pekerja: "Pekerja", pembeli: "Akun pembeli", tim: "Tim TernaQin" };
 const JENIS: Record<string, string> = { peternakan: "Peternakan", rph: "Rumah Potong Hewan", penjual: "Penjual daging" };
 
 export default function Akun() {
@@ -49,7 +50,7 @@ export default function Akun() {
       )}
       {me.lapis === "pembeli" && <Card className="mb-4 !bg-amber-50 !border-amber-200"><Sparkles size={16} className="inline mr-1 text-amber-600" />Poin Anda <b>{st.poin[me.id] ?? 0}</b>. Didapat dari ulasan dan jawaban tempat beli di halaman QR.</Card>}
       <div className="space-y-2">
-        <Button full variant="outline" onClick={() => { st.keluar(); router.push("/masuk"); }}><LogOut size={16} />Keluar</Button>
+        <Button full variant="outline" onClick={() => { const pt = me ? portalUntuk(me, ws?.jenis) : undefined; st.keluar(); router.push(pt ? `/masuk/${pt.id}` : "/masuk"); }}><LogOut size={16} />Keluar</Button>
         <Button full variant="danger" onClick={() => { if (confirm("Kembalikan semua data demo ke awal? Akun yang Anda daftarkan juga akan terhapus.")) { st.reset(); router.push("/"); } }}><RotateCcw size={16} />Reset data demo</Button>
       </div>
       <p className="mt-6 text-center text-xs text-stone-400">Data demo tersimpan di browser ini saja.</p>

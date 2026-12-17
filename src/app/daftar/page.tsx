@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Beef, Check, MailCheck, ShoppingBasket, Store, Warehouse } from "lucide-react";
 import { useStore, type DataDaftar } from "@/lib/store";
 import { BingkaiAuth, Galat } from "@/components/auth";
+import { portalDaftar } from "@/lib/portal";
 import { Button, Field, inputCls } from "@/components/ui";
 import { cx } from "@/lib/util";
 
@@ -52,7 +53,7 @@ export default function Daftar() {
       if (kode.trim() !== KODE_DEMO) return setGalat("Kode verifikasi salah.");
       const r = daftar(d);
       if (!r.ok) return setGalat(r.pesan);
-      router.push(`/masuk?email=${encodeURIComponent(r.email)}&baru=1`);
+      router.push(`/masuk/${portalDaftar(d.jenis)}?email=${encodeURIComponent(r.email)}&baru=1`);
       return;
     }
     setLangkah(langkah + 1);
@@ -69,7 +70,7 @@ export default function Daftar() {
       {nama === "jenis" && (
         <>
           <h1 className="text-[26px] font-semibold tracking-tight text-stone-900">Daftar TernaQin</h1>
-          <p className="mt-1 mb-5 text-sm text-stone-500">Pilih jenis akun. Untuk usaha, Anda jadi Admin dan bisa menambah tim setelah masuk.</p>
+          <p className="mt-1 mb-5 text-sm text-stone-500">Pilih jenis akun. Untuk usaha, Anda jadi pemilik atau Admin dan bisa menambah tim setelah masuk.</p>
           <div className="space-y-2">
             {JENIS.map((j) => {
               const Icon = j.icon;
@@ -111,7 +112,7 @@ export default function Daftar() {
       {nama === "akun" && (
         <>
           <h1 className="text-[22px] font-semibold tracking-tight text-stone-900">{label}</h1>
-          <p className="mt-1 mb-5 text-sm text-stone-500">{pembeli ? "Dipakai untuk masuk dan menerima kabar pesanan." : "Akun ini jadi Admin usaha. Manajer dan anak kandang ditambahkan setelah masuk."}</p>
+          <p className="mt-1 mb-5 text-sm text-stone-500">{pembeli ? "Dipakai untuk masuk dan menerima kabar pesanan." : d.jenis === "peternakan" ? "Akun ini jadi Pemilik peternakan. Manajer dan anak kandang ditambahkan setelah masuk." : "Akun ini jadi Admin usaha. Anggota tim ditambahkan setelah masuk."}</p>
           {galat && <Galat>{galat}</Galat>}
           <Field label="Nama lengkap"><input className={inputCls} value={d.nama} onChange={(e) => ubah({ nama: e.target.value })} autoComplete="name" placeholder="Nama sesuai KTP" /></Field>
           <Field label="Email"><input className={inputCls} type="email" value={d.email} onChange={(e) => ubah({ email: e.target.value })} autoComplete="email" inputMode="email" placeholder="nama@usaha.id" /></Field>

@@ -24,14 +24,14 @@ export default function StokPenjual() {
   return (
     <div>
       <Header title={ws.nama} sub={`${me?.nama} · ${me?.peran}${me?.tugas ? ` (${me.tugas})` : ""}`} />
-      <div className="grid grid-cols-2 gap-2 mb-4">
+      <div className="grid grid-cols-2 gap-2 mb-4 lg:gap-3">
         <Stat label="Stok daging" value={kg(totalKg)} sub={`${new Set(stok.map((r) => r.labelId)).size} label induk`} />
         {me?.lapis !== "pekerja" ? <Stat label="Penjualan hari ini" value={rupiah(omzet)} tone="hijau" /> : <Stat label="Kiriman datang" value={datang.length} />}
       </div>
 
       {datang.length > 0 && (
         <Section title="Kiriman menunggu diterima">
-          <div className="space-y-2">
+          <div className="grid gap-2 lg:grid-cols-2">
             {datang.map((p) => (
               <Card key={p.id} className="!p-3 flex items-center gap-3 !border-sky-200 !bg-sky-50/50">
                 <PackageCheck className="text-sky-700" />
@@ -47,7 +47,7 @@ export default function StokPenjual() {
 
       <Section title="Stok per label induk" action={<Button size="sm" href="/penjual/kasir">Buka kasir</Button>}>
         {stok.length === 0 ? <Empty>Stok kosong.</Empty> : (
-          <div className="space-y-2">
+          <div className="grid gap-2 lg:grid-cols-2">
             {stok.map((r) => {
               const lewat = r.batasSimpan < Date.now();
               const segera = !lewat && r.batasSimpan - Date.now() < 2 * 86400000;

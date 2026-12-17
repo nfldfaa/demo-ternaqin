@@ -43,7 +43,7 @@ export default function Tim() {
       <Header title="Tim usaha" back="/akun" sub={ws.nama} right={admin ? <Button size="sm" onClick={() => { setGalat(""); setF({ ...f, peran: pilihan[pilihan.length - 1]?.peran ?? "" }); setTambah(true); }}><Plus size={16} />Tambah</Button> : undefined} />
 
       <Section title="Peran di usaha ini">
-        <div className="grid gap-2">
+        <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
           {pilihan.map((r) => (
             <div key={r.peran} className="flex items-center gap-3 rounded-[var(--radius-component)] border border-line bg-panel px-3.5 py-2.5">
               <ShieldCheck size={17} className={cx(r.lapis === "pemilik" ? "text-emerald-600" : r.lapis === "pengelola" ? "text-sky-600" : "text-stone-400")} />
@@ -55,7 +55,7 @@ export default function Tim() {
       </Section>
 
       <Section title={`Anggota (${anggota.length})`}>
-        <div className="space-y-2">
+        <div className="grid gap-2 lg:grid-cols-2">
           {anggota.map((p) => (
             <button key={p.id} disabled={!admin || p.id === me.id} onClick={() => setPilih(p)} className="flex w-full items-center gap-3 rounded-[var(--radius-container)] border border-line bg-panel p-3 text-left disabled:cursor-default">
               <div className={cx("grid h-11 w-11 place-items-center rounded-full bg-panel-2 text-2xl", p.aktif === false && "opacity-40")}>{p.avatar}</div>
@@ -67,7 +67,7 @@ export default function Tim() {
             </button>
           ))}
         </div>
-        {!admin && <p className="mt-3 text-xs text-stone-500">Hanya Admin yang bisa menambah anggota dan mengubah peran.</p>}
+        {!admin && <p className="mt-3 text-xs text-stone-500">Hanya pemilik atau Admin yang bisa menambah anggota dan mengubah peran.</p>}
       </Section>
 
       <Sheet open={tambah} onClose={() => setTambah(false)} title="Tambah anggota">

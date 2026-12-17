@@ -16,8 +16,8 @@ export default function Pasar() {
     <div>
       <Header title="Pasar ternak" sub="Semua ternak punya riwayat catatan dari kandang" />
       <Tabs value={jenis} onChange={setJenis} items={(["Semua", "Sapi", "Kambing", "Domba"] as const).map((v) => ({ v, label: v }))} />
-      <div className="grid grid-cols-2 gap-2">
-        {list.length === 0 && <div className="col-span-2"><Empty>Belum ada ternak dijual.</Empty></div>}
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4 lg:gap-3">
+        {list.length === 0 && <div className="col-span-full"><Empty>Belum ada ternak dijual.</Empty></div>}
         {list.map((t) => {
           const u = st.usaha.find((x) => x.id === t.pemegangId)!;
           const n = st.catatan.filter((c) => c.ternakId === t.id).length;

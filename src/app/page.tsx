@@ -1,10 +1,13 @@
 "use client";
 import Link from "next/link";
-import { ArrowRight, Beef, LogIn, Moon, QrCode, RotateCcw, ShoppingBasket, Sparkles, Store, Sun, UserPlus, Warehouse } from "lucide-react";
+import { ArrowRight, ChevronRight, LayoutDashboard, LogIn, Moon, QrCode, RotateCcw, Sparkles, Sun, UserPlus } from "lucide-react";
 import { useTema } from "@/lib/tema";
 import { useStore } from "@/lib/store";
+import { PORTAL } from "@/lib/portal";
 import { berandaUntuk, LogoLengkap, useMe } from "@/components/shell";
+import { IkonPortal } from "@/components/auth";
 import { Badge, Button } from "@/components/ui";
+import { cx } from "@/lib/util";
 
 const ALUR = [
   "Peternakan mencatat ternak harian lewat QR",
@@ -14,89 +17,96 @@ const ALUR = [
   "Pembeli memindai QR dan melihat riwayat lengkapnya",
 ];
 
-const PENGGUNA = [
-  { icon: Warehouse, judul: "Peternakan", peran: "Admin, Manajer, Anak Kandang" },
-  { icon: Beef, judul: "Rumah Potong", peran: "Admin, Manajer RPH, Juru Sembelih" },
-  { icon: Store, judul: "Penjual daging", peran: "Admin, Manajer, Kasir" },
-  { icon: ShoppingBasket, judul: "Pembeli", peran: "Beli ternak dan cek asal daging" },
-];
-
 export default function Beranda() {
   const reset = useStore((s) => s.reset);
   const { me, ws } = useMe();
   const { tema, ganti } = useTema();
+  const ikonBulat = "grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-panel text-stone-700 hover:bg-panel-2";
 
   return (
-    <div className="pt-6">
-      <div className="flex items-center gap-3">
-        <div className="flex-1">
-          <LogoLengkap height={34} className="text-stone-900" />
-          <div className="mt-1.5 text-sm text-stone-500">Ternak tercatat, dari kandang sampai meja</div>
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-20 border-b border-line bg-body/85 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-5 py-3.5 md:px-8">
+          <Link href="/" aria-label="Beranda TernaQin" className="flex-1"><LogoLengkap height={30} className="text-stone-900" /></Link>
+          <nav className="hidden items-center gap-6 text-sm font-medium text-stone-600 md:flex">
+            <a href="#alur" className="hover:text-stone-900">Cara kerja</a>
+            <a href="#peran" className="hover:text-stone-900">Masuk per peran</a>
+            <Link href="/q/LI-0001" className="hover:text-stone-900">Contoh QR</Link>
+          </nav>
+          <button onClick={ganti} className={ikonBulat} aria-label={tema === "gelap" ? "Pakai mode terang" : "Pakai mode gelap"}>{tema === "gelap" ? <Sun size={18} /> : <Moon size={18} />}</button>
+          {me ? (
+            <Button href={berandaUntuk(me, ws?.jenis)} size="sm"><LayoutDashboard size={15} />Dashboard</Button>
+          ) : (
+            <>
+              <Button href="/daftar" size="sm" variant="outline" className="hidden sm:inline-flex">Daftar</Button>
+              <Button href="/masuk" size="sm"><LogIn size={15} />Masuk</Button>
+            </>
+          )}
         </div>
-        <button onClick={ganti} className="grid h-10 w-10 place-items-center rounded-full border border-line bg-panel text-stone-700 hover:bg-panel-2" aria-label={tema === "gelap" ? "Pakai mode terang" : "Pakai mode gelap"}>{tema === "gelap" ? <Sun size={18} /> : <Moon size={18} />}</button>
-      </div>
+      </header>
 
-      <div className="mt-5 rounded-[28px] bg-gradient-to-br from-hero-from to-hero-to p-5 text-on-hero">
-        <Badge tone="hijau" className="!bg-current/15 !text-current !ring-current/20"><Sparkles size={12} /> Demo MVP</Badge>
-        <h1 className="mt-3 text-[22px] font-semibold leading-snug">Satu catatan ternak, dari kandang sampai meja makan.</h1>
-        <ol className="mt-3 space-y-1.5 text-[13px] opacity-85">
-          {ALUR.map((a, i) => (
-            <li key={a} className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-current/15 text-[11px] font-bold">{i + 1}</span>{a}</li>
-          ))}
-        </ol>
-      </div>
-
-      {me ? (
-        <div className="mt-5 rounded-[var(--radius-container)] border border-line bg-panel p-4">
-          <div className="text-xs text-stone-500">Anda masuk sebagai</div>
-          <div className="mt-0.5 font-semibold text-stone-900">{me.avatar} {me.nama} · {me.peran}</div>
-          {ws && <div className="text-sm text-stone-500">{ws.nama}</div>}
-          <Button href={berandaUntuk(me, ws?.jenis)} full className="mt-3">Lanjut ke beranda<ArrowRight size={17} /></Button>
-        </div>
-      ) : (
-        <div className="mt-5 grid grid-cols-2 gap-2">
-          <Button href="/masuk" size="lg"><LogIn size={18} />Masuk</Button>
-          <Button href="/daftar" size="lg" variant="outline"><UserPlus size={18} />Daftar</Button>
-        </div>
-      )}
-
-      <section className="mt-7">
-        <h2 className="mb-2 text-[15px] font-semibold text-stone-900">Siapa yang memakai TernaQin</h2>
-        <div className="grid grid-cols-2 gap-2">
-          {PENGGUNA.map((p) => {
-            const Icon = p.icon;
-            return (
-              <div key={p.judul} className="rounded-[var(--radius-container)] border border-line bg-panel p-3.5">
-                <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-50 text-emerald-700"><Icon size={18} /></span>
-                <div className="mt-2 text-sm font-semibold text-stone-900">{p.judul}</div>
-                <div className="text-xs leading-snug text-stone-500">{p.peran}</div>
+      <main className="mx-auto max-w-6xl px-5 pb-12 md:px-8">
+        <section id="alur" className="grid items-center gap-8 py-8 md:py-14 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
+          <div>
+            <Badge tone="hijau"><Sparkles size={12} /> Demo MVP</Badge>
+            <h1 className="mt-4 text-[32px] font-semibold leading-[1.15] tracking-tight text-stone-900 md:text-[44px] lg:text-[52px]">Satu catatan ternak, dari kandang sampai meja makan.</h1>
+            <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-stone-600 md:text-base">TernaQin menghubungkan peternakan, Rumah Potong, penjual daging, dan pembeli dalam satu catatan yang bisa dicek lewat QR.</p>
+            {me ? (
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <Button href={berandaUntuk(me, ws?.jenis)} size="lg">Lanjut ke dashboard<ArrowRight size={17} /></Button>
+                <span className="text-sm text-stone-500">Masuk sebagai {me.avatar} {me.nama} · {me.peran}</span>
               </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="mt-6 rounded-[var(--radius-container)] border border-line bg-panel p-4">
-        <div className="flex items-center gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-panel-2 text-stone-700"><QrCode size={20} /></span>
-          <div className="flex-1">
-            <div className="font-semibold text-stone-900">Beli daging? Cek asalnya</div>
-            <div className="text-xs text-stone-500">Pindai QR di kemasan, tanpa perlu akun</div>
+            ) : (
+              <div className="mt-6 grid max-w-md grid-cols-2 gap-2">
+                <Button href="/masuk" size="lg"><LogIn size={18} />Masuk</Button>
+                <Button href="/daftar" size="lg" variant="outline"><UserPlus size={18} />Daftar</Button>
+              </div>
+            )}
           </div>
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button href="/pindai" variant="secondary" size="sm"><QrCode size={15} />Pindai QR</Button>
-          <Button href="/q/LI-0001" variant="outline" size="sm">Lihat contoh</Button>
-        </div>
-      </section>
+          <div className="rounded-[28px] bg-gradient-to-br from-hero-from to-hero-to p-6 text-on-hero md:p-8">
+            <div className="text-sm font-semibold opacity-80">Alur dalam demo</div>
+            <ol className="mt-4 space-y-3 text-[14px] md:text-[15px]">
+              {ALUR.map((a, i) => (
+                <li key={a} className="flex items-start gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-current/15 text-[12px] font-bold">{i + 1}</span><span className="pt-0.5">{a}</span></li>
+              ))}
+            </ol>
+          </div>
+        </section>
 
-      <div className="mt-6 flex justify-center">
-        <Button variant="ghost" size="sm" onClick={() => { if (confirm("Kembalikan semua data demo ke awal? Akun yang Anda daftarkan juga akan terhapus.")) reset(); }}><RotateCcw size={15} />Reset data demo</Button>
-      </div>
-      <p className="mt-3 text-center text-xs leading-relaxed text-stone-400">
-        Data demo tersimpan di browser ini. Pembayaran DOKU, e-KYC, WhatsApp, dan Polygon disimulasikan.<br />
-        <Link href="/segera" className="underline">Fitur setelah MVP</Link>
-      </p>
+        <section id="peran" className="scroll-mt-24">
+          <h2 className="text-xl font-semibold tracking-tight text-stone-900 md:text-2xl">Masuk sesuai peran</h2>
+          <p className="mt-1 text-sm text-stone-500">Setiap peran punya halaman masuk dan dashboard sendiri.</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {PORTAL.map((p) => (
+              <Link key={p.id} href={`/masuk/${p.id}`} className={cx("group flex flex-col rounded-[var(--radius-container)] border border-line p-5 transition hover:border-emerald-400", p.internal ? "bg-panel-2" : "bg-panel")}>
+                <div className="flex items-center justify-between">
+                  <span className={cx("grid h-11 w-11 place-items-center rounded-2xl", p.internal ? "bg-stone-900 text-stone-50" : "bg-emerald-50 text-emerald-700")}><IkonPortal id={p.id} size={20} /></span>
+                  {p.internal && <span className="rounded-full bg-stone-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-stone-50">Internal</span>}
+                </div>
+                <div className="mt-3 font-semibold text-stone-900">{p.judul}</div>
+                <div className="mt-1 flex-1 text-sm leading-snug text-stone-500">{p.ket}</div>
+                <div className="mt-4 flex items-center gap-1 text-sm font-semibold text-emerald-700">Masuk<ChevronRight size={16} className="transition group-hover:translate-x-0.5" /></div>
+              </Link>
+            ))}
+            <div className="flex flex-col rounded-[var(--radius-container)] border border-line bg-panel p-5">
+              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-panel-2 text-stone-700"><QrCode size={20} /></span>
+              <div className="mt-3 font-semibold text-stone-900">Beli daging? Cek asalnya</div>
+              <div className="mt-1 flex-1 text-sm leading-snug text-stone-500">Pindai QR di kemasan, tanpa perlu akun.</div>
+              <div className="mt-4 flex gap-2">
+                <Button href="/pindai" variant="secondary" size="sm"><QrCode size={15} />Pindai QR</Button>
+                <Button href="/q/LI-0001" variant="outline" size="sm">Lihat contoh</Button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div className="mt-10 flex flex-col items-center gap-3 border-t border-line pt-6 md:flex-row md:justify-between">
+          <p className="text-center text-xs leading-relaxed text-stone-400 md:text-left">
+            Data demo tersimpan di browser ini. Pembayaran DOKU, e-KYC, WhatsApp, dan Polygon disimulasikan. <Link href="/segera" className="underline">Fitur setelah MVP</Link>
+          </p>
+          <Button variant="ghost" size="sm" onClick={() => { if (confirm("Kembalikan semua data demo ke awal? Akun yang Anda daftarkan juga akan terhapus.")) reset(); }}><RotateCcw size={15} />Reset data demo</Button>
+        </div>
+      </main>
     </div>
   );
 }

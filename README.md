@@ -4,13 +4,21 @@ Demo MVP TernaQin: ternak tercatat dari kandang sampai meja.
 
 ## Masuk dan daftar
 
-- **Daftar** (`/daftar`): pilih Peternakan, Rumah Potong, Penjual daging, atau Pembeli. Usaha mengisi data usaha, lalu akun Admin, lalu kode verifikasi email (demo: `246810`). Setelah itu masuk lewat `/masuk`.
-- **Tim usaha** (`/akun/tim`): Admin menambah anggota dan memilih perannya. Kata sandi sementara dibuat otomatis untuk dibagikan.
-- **Peran**: Peternakan (Admin, Manajer, Anak Kandang), RPH (Admin, Manajer RPH, Juru Sembelih, Petugas Timbang), Penjual (Admin, Manajer, Kasir), Pembeli.
+- **Masuk per peran** (`/masuk`): pilih halaman masuk sesuai peran. Akun yang salah halaman akan diarahkan ke halaman yang benar.
+  - Pemilik Peternakan: `/masuk/pemilik`
+  - Manajer Peternakan: `/masuk/manajer`
+  - Anak Kandang: `/masuk/anak-kandang`
+  - Rumah Potong (RPH): `/masuk/rph`
+  - Admin internal TernaQin: `/masuk/admin`
+  - Lainnya: Penjual daging `/masuk/penjual`, Pembeli `/masuk/pembeli`
+- **Daftar** (`/daftar`): pilih Peternakan, Rumah Potong, Penjual daging, atau Pembeli. Usaha mengisi data usaha, lalu akun Pemilik atau Admin, lalu kode verifikasi email (demo: `246810`). Setelah itu langsung diarahkan ke halaman masuk perannya.
+- **Tim usaha** (`/akun/tim`): Pemilik atau Admin menambah anggota dan memilih perannya. Kata sandi sementara dibuat otomatis untuk dibagikan.
+- **Peran**: Peternakan (Pemilik, Manajer, Anak Kandang), RPH (Admin, Manajer RPH, Juru Sembelih, Petugas Timbang), Penjual (Admin, Manajer, Kasir), Pembeli.
+- **Tampilan**: dashboard dengan menu samping di laptop, menu ikon di tablet, dan menu bawah di HP.
 
 Akun demo, semua dengan kata sandi `demo1234`:
 
-| Usaha | Admin | Manajer | Pekerja |
+| Usaha | Pemilik atau Admin | Manajer | Pekerja |
 |---|---|---|---|
 | Peternakan Sumber Rejeki | darto@sumberrejeki.id | rina@sumberrejeki.id | joko@sumberrejeki.id |
 | RPH Sentosa Semarang | slamet@rphsentosa.id | wulan@rphsentosa.id | hasan@rphsentosa.id |

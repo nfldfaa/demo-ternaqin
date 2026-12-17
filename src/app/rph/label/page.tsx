@@ -13,7 +13,7 @@ export default function DaftarLabel() {
   return (
     <div>
       <Header title="Label induk" sub="Satu label untuk satu ekor, semua bagian" />
-      <div className="space-y-2">
+      <div className="grid gap-2 lg:grid-cols-2">
         {list.length === 0 && <Empty>Belum ada label.</Empty>}
         {list.map((l) => {
           const t = st.ternak.find((x) => x.id === l.ternakId)!;

@@ -40,10 +40,10 @@ export const USAHA: Usaha[] = [
 export const SANDI_DEMO = "demo1234";
 
 export const PERSONA: Persona[] = [
-  { id: "p-darto", nama: "Pak Darto", peran: "Admin", lapis: "pemilik", usahaId: "u-sr", avatar: "🧑🏽‍🌾", email: "darto@sumberrejeki.id", sandi: SANDI_DEMO, telepon: "0812 2700 1101" },
+  { id: "p-darto", nama: "Pak Darto", peran: "Pemilik", lapis: "pemilik", usahaId: "u-sr", avatar: "🧑🏽‍🌾", email: "darto@sumberrejeki.id", sandi: SANDI_DEMO, telepon: "0812 2700 1101" },
   { id: "p-rina", nama: "Rina", peran: "Manajer", lapis: "pengelola", usahaId: "u-sr", avatar: "👩🏽‍💼", email: "rina@sumberrejeki.id", sandi: SANDI_DEMO, telepon: "0812 2700 1102" },
   { id: "p-joko", nama: "Joko", peran: "Anak Kandang", lapis: "pekerja", usahaId: "u-sr", avatar: "👨🏽‍🔧", email: "joko@sumberrejeki.id", sandi: SANDI_DEMO, telepon: "0812 2700 1103" },
-  { id: "p-yusuf", nama: "Pak Yusuf", peran: "Admin", lapis: "pemilik", usahaId: "u-lm", avatar: "👨🏽‍🌾", email: "yusuf@lembumakmur.id", sandi: SANDI_DEMO },
+  { id: "p-yusuf", nama: "Pak Yusuf", peran: "Pemilik", lapis: "pemilik", usahaId: "u-lm", avatar: "👨🏽‍🌾", email: "yusuf@lembumakmur.id", sandi: SANDI_DEMO },
   { id: "p-slamet", nama: "Pak Slamet", peran: "Admin", lapis: "pemilik", usahaId: "u-rph", avatar: "👨🏽‍💼", email: "slamet@rphsentosa.id", sandi: SANDI_DEMO },
   { id: "p-wulan", nama: "Bu Wulan", peran: "Manajer RPH", lapis: "pengelola", usahaId: "u-rph", avatar: "👩🏽‍⚕️", email: "wulan@rphsentosa.id", sandi: SANDI_DEMO },
   { id: "p-hasan", nama: "Pak Hasan", peran: "Juru Sembelih", lapis: "pekerja", usahaId: "u-rph", avatar: "🧔🏽", email: "hasan@rphsentosa.id", sandi: SANDI_DEMO },
@@ -57,7 +57,7 @@ export const PERSONA: Persona[] = [
 /** Peran yang bisa dipilih saat admin menambah anggota tim, per jenis usaha. */
 export const PERAN_TIM: Record<string, { peran: string; lapis: "pemilik" | "pengelola" | "pekerja"; ket: string }[]> = {
   peternakan: [
-    { peran: "Admin", lapis: "pemilik", ket: "Akses penuh, kelola tim, jual ternak" },
+    { peran: "Pemilik", lapis: "pemilik", ket: "Pemilik usaha: akses penuh, keuangan, kelola tim" },
     { peran: "Manajer", lapis: "pengelola", ket: "Setujui catatan, atur tugas dan stok" },
     { peran: "Anak Kandang", lapis: "pekerja", ket: "Catat pakan, timbang, kesehatan" },
   ],

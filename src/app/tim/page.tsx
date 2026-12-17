@@ -21,8 +21,14 @@ export default function Tim() {
 
   return (
     <div>
-      <Header title="Panel Tim TernaQin" sub="Pengawasan data, laporan, dan sengketa" />
-      <div className="grid grid-cols-3 gap-2 mb-4">
+      <Header title="Panel Admin TernaQin" sub="Pengawasan data, laporan, dan sengketa di seluruh platform" />
+      <div className="grid grid-cols-2 gap-2 mb-2 lg:grid-cols-4 lg:gap-3">
+        <Stat label="Usaha terdaftar" value={st.usaha.length} sub={`${st.usaha.filter((u) => u.jenis === "peternakan").length} peternakan · ${st.usaha.filter((u) => u.jenis === "rph").length} RPH · ${st.usaha.filter((u) => u.jenis === "penjual").length} penjual`} />
+        <Stat label="Pengguna" value={st.persona.filter((p) => p.lapis !== "tim").length} sub={`${st.persona.filter((p) => p.lapis === "pembeli").length} pembeli`} />
+        <Stat label="Label induk" value={st.label.length} sub={`${belumDiangkur} belum diangkur`} />
+        <Stat label="Dana ditahan" value={rupiah(st.pesanan.reduce((a, p) => a + p.danaDitahan, 0))} tone="hijau" />
+      </div>
+      <div className="grid grid-cols-3 gap-2 mb-4 lg:gap-3">
         <Stat label="Peringatan" value={per.filter((x) => x.status === "terbuka").length} tone="kuning" />
         <Stat label="Laporan baru" value={lap.filter((x) => x.status === "baru").length} tone="merah" />
         <Stat label="Sengketa" value={sgk.filter((x) => x.status === "terbuka").length} />
@@ -35,7 +41,7 @@ export default function Tim() {
       ]} />
 
       {tab === "peringatan" && (
-        <div className="space-y-2">
+        <div className="grid gap-2 lg:grid-cols-2">
           {per.length === 0 && <Empty>Tidak ada peringatan.</Empty>}
           {per.map((w) => (
             <Card key={w.id}>
@@ -50,7 +56,7 @@ export default function Tim() {
       )}
 
       {tab === "laporan" && (
-        <div className="space-y-2">
+        <div className="grid gap-2 lg:grid-cols-2">
           {lap.length === 0 && <Empty>Belum ada laporan.</Empty>}
           {lap.map((l) => (
             <Card key={l.id}>
@@ -69,7 +75,7 @@ export default function Tim() {
       )}
 
       {tab === "sengketa" && (
-        <div className="space-y-2">
+        <div className="grid gap-2 lg:grid-cols-2">
           {sgk.length === 0 && <Empty>Belum ada sengketa. Coba buka sengketa dari halaman pesanan sebagai pembeli.</Empty>}
           {sgk.map((d) => {
             const p = st.pesanan.find((x) => x.id === d.pesananId);

@@ -143,7 +143,7 @@ export const useStore = create<State>()(
             set((st) => ({ usaha: [...st.usaha, u] }));
           }
           const p: Persona = {
-            id: pid, nama: d.nama.trim(), peran: d.jenis === "pembeli" ? "Pembeli" : "Admin", lapis: d.jenis === "pembeli" ? "pembeli" : "pemilik",
+            id: pid, nama: d.nama.trim(), peran: d.jenis === "pembeli" ? "Pembeli" : d.jenis === "peternakan" ? "Pemilik" : "Admin", lapis: d.jenis === "pembeli" ? "pembeli" : "pemilik",
             usahaId, avatar: d.jenis === "pembeli" ? "🙋🏽" : d.jenis === "rph" ? "👨🏽‍💼" : d.jenis === "penjual" ? "🧑🏽‍🍳" : "🧑🏽‍🌾",
             email: e, sandi: d.sandi, telepon: d.telepon?.trim(), aktif: true, dibuat: Date.now(),
           };
@@ -636,7 +636,7 @@ export const useStore = create<State>()(
       }
     },
     {
-      name: "ternaqin-demo-v2",
+      name: "ternaqin-demo-v3",
       storage: createJSONStorage(() => localStorage),
       partialize: (st) => {
         const { toast: _t, ...rest } = st;
