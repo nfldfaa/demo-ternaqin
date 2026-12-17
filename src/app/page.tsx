@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Moon, QrCode, RotateCcw, Sparkles, Sun } from "lucide-react";
 import { useTema } from "@/lib/tema";
 import { useStore } from "@/lib/store";
-import { berandaUntuk, Logo } from "@/components/shell";
+import { berandaUntuk, LogoLengkap } from "@/components/shell";
 import { Badge, Button } from "@/components/ui";
 
 const KELOMPOK: { judul: string; ket: string; ids: string[] }[] = [
@@ -41,10 +41,9 @@ export default function Masuk() {
   return (
     <div className="pt-6">
       <div className="flex items-center gap-3">
-        <Logo size={44} />
         <div className="flex-1">
-          <div className="text-2xl font-bold tracking-tight">TernaQin</div>
-          <div className="text-sm text-stone-500">Ternak tercatat, dari kandang sampai meja</div>
+          <LogoLengkap height={34} className="text-stone-900" />
+          <div className="mt-1.5 text-sm text-stone-500">Ternak tercatat, dari kandang sampai meja</div>
         </div>
         <button onClick={ganti} className="grid h-10 w-10 place-items-center rounded-full border border-line bg-panel text-stone-700 hover:bg-panel-2" aria-label={tema === "gelap" ? "Pakai mode terang" : "Pakai mode gelap"}>{tema === "gelap" ? <Sun size={18} /> : <Moon size={18} />}</button>
       </div>

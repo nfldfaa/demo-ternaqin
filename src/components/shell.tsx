@@ -10,6 +10,7 @@ import { cx } from "@/lib/util";
 import type { Persona } from "@/lib/types";
 import { Button } from "./ui";
 import { useTema } from "@/lib/tema";
+import { IKON_PATHS, KATA_PATH } from "@/lib/logo-paths";
 
 type Nav = { href: string; label: string; icon: typeof Home };
 
@@ -181,8 +182,20 @@ export function Shell({ children }: { children: ReactNode }) {
 
 export function Logo({ size = 32 }: { size?: number }) {
   return (
-    <div className="grid shrink-0 place-items-center rounded-full bg-brand text-on-brand font-extrabold" style={{ width: size, height: size, fontSize: size * 0.4 }}>
-      TQ
+    <div className="grid shrink-0 place-items-center rounded-full bg-logo-latar" style={{ width: size, height: size }}>
+      <svg viewBox="12 18 126 114" width={size * 0.78} height={size * 0.78} aria-label="TernaQin" role="img">
+        {IKON_PATHS.map((d, i) => <path key={i} d={d} fill="var(--logo-ikon)" />)}
+      </svg>
     </div>
+  );
+}
+
+/** Logo lengkap: ikon dan tulisan TernaQin, mengikuti mode terang dan gelap. */
+export function LogoLengkap({ height = 32, className }: { height?: number; className?: string }) {
+  return (
+    <svg viewBox="12 18 632 114" height={height} width={(height * 632) / 114} className={className} aria-label="TernaQin" role="img">
+      {IKON_PATHS.map((d, i) => <path key={i} d={d} fill="var(--logo-ikon)" />)}
+      <path d={KATA_PATH} fill="currentColor" />
+    </svg>
   );
 }

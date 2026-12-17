@@ -63,7 +63,7 @@ export default function HalamanQR() {
 
   if (!ternak) return (
     <div className="pt-10 text-center">
-      <Logo size={48} />
+      <div className="flex justify-center"><Logo size={56} /></div>
       <h1 className="mt-4 text-xl font-bold">Kode {kode} tidak ditemukan</h1>
       <p className="text-sm text-stone-500 mt-1 mb-4">QR ini tidak terdaftar di TernaQin. Hati-hati bila dipasang di daging yang dijual.</p>
       <Button href="/pindai">Pindai kode lain</Button>

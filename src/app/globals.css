@@ -24,6 +24,7 @@
   --color-line: var(--line);
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
+  --color-logo-latar: var(--logo-latar);
   --color-on-brand: var(--on-brand);
   --color-hero-from: var(--hero-from);
   --color-hero-to: var(--hero-to);
@@ -99,6 +100,8 @@
 }
 
 :root {
+  --logo-ikon: #1f4942;
+  --logo-latar: #e3f2e8;
   color-scheme: light;
   --canvas: #e4e7e4;
   --body: #f6f7f6;
@@ -180,6 +183,8 @@
 }
 
 .dark {
+  --logo-ikon: #8fe0b0;
+  --logo-latar: #12261b;
   color-scheme: dark;
   --canvas: #070807;
   --body: #0c0e0c;
