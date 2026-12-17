@@ -23,6 +23,12 @@ export interface Persona {
   usahaId?: string;
   tugas?: string;
   avatar: string;
+  /** Akun demo: email dan sandi disimpan di browser, bukan sistem masuk sungguhan. */
+  email: string;
+  sandi: string;
+  telepon?: string;
+  aktif?: boolean;
+  dibuat?: number;
 }
 
 export type StatusTernak =

@@ -2,6 +2,22 @@
 
 Demo MVP TernaQin: ternak tercatat dari kandang sampai meja.
 
+## Masuk dan daftar
+
+- **Daftar** (`/daftar`): pilih Peternakan, Rumah Potong, Penjual daging, atau Pembeli. Usaha mengisi data usaha, lalu akun Admin, lalu kode verifikasi email (demo: `246810`). Setelah itu masuk lewat `/masuk`.
+- **Tim usaha** (`/akun/tim`): Admin menambah anggota dan memilih perannya. Kata sandi sementara dibuat otomatis untuk dibagikan.
+- **Peran**: Peternakan (Admin, Manajer, Anak Kandang), RPH (Admin, Manajer RPH, Juru Sembelih, Petugas Timbang), Penjual (Admin, Manajer, Kasir), Pembeli.
+
+Akun demo, semua dengan kata sandi `demo1234`:
+
+| Usaha | Admin | Manajer | Pekerja |
+|---|---|---|---|
+| Peternakan Sumber Rejeki | darto@sumberrejeki.id | rina@sumberrejeki.id | joko@sumberrejeki.id |
+| RPH Sentosa Semarang | slamet@rphsentosa.id | wulan@rphsentosa.id | hasan@rphsentosa.id |
+| Toko Daging Barokah | ratna@barokah.id | bayu@barokah.id | dewi@barokah.id |
+
+Pembeli: andi@contoh.id. Tim TernaQin: sinta@ternaqin.id.
+
 ## Alur yang bisa dicoba
 
 1. **Peternakan** (Pak Darto, Rina, Joko): daftar ternak dengan QR, catatan harian (termasuk mode offline), persetujuan catatan, inventaris, tugas, biaya.

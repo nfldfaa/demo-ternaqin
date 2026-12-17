@@ -1,18 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowRight, Moon, QrCode, RotateCcw, Sparkles, Sun } from "lucide-react";
+import { ArrowRight, Beef, LogIn, Moon, QrCode, RotateCcw, ShoppingBasket, Sparkles, Store, Sun, UserPlus, Warehouse } from "lucide-react";
 import { useTema } from "@/lib/tema";
 import { useStore } from "@/lib/store";
-import { berandaUntuk, LogoLengkap } from "@/components/shell";
+import { berandaUntuk, LogoLengkap, useMe } from "@/components/shell";
 import { Badge, Button } from "@/components/ui";
-
-const KELOMPOK: { judul: string; ket: string; ids: string[] }[] = [
-  { judul: "Peternakan", ket: "Peternakan Sumber Rejeki, Boyolali", ids: ["p-darto", "p-rina", "p-joko"] },
-  { judul: "Rumah Potong", ket: "RPH Sentosa Semarang", ids: ["p-wulan", "p-hasan"] },
-  { judul: "Penjual Daging", ket: "Toko Daging Barokah, Semarang", ids: ["p-bayu", "p-dewi"] },
-  { judul: "Di luar usaha", ket: "Pembeli dan tim internal", ids: ["p-andi", "p-yusuf", "p-tim"] },
-];
 
 const ALUR = [
   "Peternakan mencatat ternak harian lewat QR",
@@ -22,21 +14,17 @@ const ALUR = [
   "Pembeli memindai QR dan melihat riwayat lengkapnya",
 ];
 
-export default function Masuk() {
-  const router = useRouter();
-  const persona = useStore((s) => s.persona);
-  const usaha = useStore((s) => s.usaha);
-  const personaId = useStore((s) => s.personaId);
-  const setPersona = useStore((s) => s.setPersona);
-  const reset = useStore((s) => s.reset);
-  const { tema, ganti } = useTema();
+const PENGGUNA = [
+  { icon: Warehouse, judul: "Peternakan", peran: "Admin, Manajer, Anak Kandang" },
+  { icon: Beef, judul: "Rumah Potong", peran: "Admin, Manajer RPH, Juru Sembelih" },
+  { icon: Store, judul: "Penjual daging", peran: "Admin, Manajer, Kasir" },
+  { icon: ShoppingBasket, judul: "Pembeli", peran: "Beli ternak dan cek asal daging" },
+];
 
-  const pilih = (id: string) => {
-    setPersona(id);
-    const p = persona.find((x) => x.id === id)!;
-    const u = usaha.find((x) => x.id === p.usahaId);
-    router.push(berandaUntuk(p, u?.jenis));
-  };
+export default function Beranda() {
+  const reset = useStore((s) => s.reset);
+  const { me, ws } = useMe();
+  const { tema, ganti } = useTema();
 
   return (
     <div className="pt-6">
@@ -50,45 +38,62 @@ export default function Masuk() {
 
       <div className="mt-5 rounded-[28px] bg-gradient-to-br from-hero-from to-hero-to p-5 text-on-hero">
         <Badge tone="hijau" className="!bg-current/15 !text-current !ring-current/20"><Sparkles size={12} /> Demo MVP</Badge>
-        <p className="mt-3 text-[15px] leading-relaxed">Pilih satu peran di bawah, lalu jalankan alurnya. Kamu bisa ganti peran kapan saja dari tombol <b>Ganti peran</b> di atas.</p>
-        <ol className="mt-3 space-y-1.5 text-[13px] opacity-80">
+        <h1 className="mt-3 text-[22px] font-semibold leading-snug">Satu catatan ternak, dari kandang sampai meja makan.</h1>
+        <ol className="mt-3 space-y-1.5 text-[13px] opacity-85">
           {ALUR.map((a, i) => (
             <li key={a} className="flex gap-2"><span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-current/15 text-[11px] font-bold">{i + 1}</span>{a}</li>
           ))}
         </ol>
-        <div className="mt-4 flex gap-2">
-          <Button href="/q/LI-0001" variant="secondary" size="sm"><QrCode size={16} />Lihat contoh halaman QR</Button>
+      </div>
+
+      {me ? (
+        <div className="mt-5 rounded-[var(--radius-container)] border border-line bg-panel p-4">
+          <div className="text-xs text-stone-500">Anda masuk sebagai</div>
+          <div className="mt-0.5 font-semibold text-stone-900">{me.avatar} {me.nama} · {me.peran}</div>
+          {ws && <div className="text-sm text-stone-500">{ws.nama}</div>}
+          <Button href={berandaUntuk(me, ws?.jenis)} full className="mt-3">Lanjut ke beranda<ArrowRight size={17} /></Button>
         </div>
-      </div>
+      ) : (
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <Button href="/masuk" size="lg"><LogIn size={18} />Masuk</Button>
+          <Button href="/daftar" size="lg" variant="outline"><UserPlus size={18} />Daftar</Button>
+        </div>
+      )}
 
-      {KELOMPOK.map((k) => (
-        <section key={k.judul} className="mt-6">
-          <h2 className="text-[15px] font-semibold text-stone-900">{k.judul}</h2>
-          <p className="text-xs text-stone-400 mb-2">{k.ket}</p>
-          <div className="space-y-2">
-            {k.ids.map((id) => {
-              const p = persona.find((x) => x.id === id)!;
-              const u = usaha.find((x) => x.id === p.usahaId);
-              return (
-                <button key={id} onClick={() => pilih(id)} className="flex w-full items-center gap-3 rounded-[var(--radius-container)] border border-line bg-panel p-3 text-left transition hover:border-emerald-400 active:scale-[0.99]">
-                  <div className="grid h-11 w-11 place-items-center rounded-full bg-panel-2 text-2xl">{p.avatar}</div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-semibold">{p.nama}{personaId === id && <Badge tone="hijau" className="ml-2">Aktif</Badge>}</div>
-                    <div className="text-xs text-stone-500 truncate">{p.peran}{p.tugas ? ` · ${p.tugas}` : ""}{u && p.id === "p-yusuf" ? ` · ${u.nama}` : ""}</div>
-                  </div>
-                  <span className="grid h-8 w-8 place-items-center rounded-full border border-line text-stone-500"><ArrowRight size={16} /></span>
-                </button>
-              );
-            })}
+      <section className="mt-7">
+        <h2 className="mb-2 text-[15px] font-semibold text-stone-900">Siapa yang memakai TernaQin</h2>
+        <div className="grid grid-cols-2 gap-2">
+          {PENGGUNA.map((p) => {
+            const Icon = p.icon;
+            return (
+              <div key={p.judul} className="rounded-[var(--radius-container)] border border-line bg-panel p-3.5">
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-50 text-emerald-700"><Icon size={18} /></span>
+                <div className="mt-2 text-sm font-semibold text-stone-900">{p.judul}</div>
+                <div className="text-xs leading-snug text-stone-500">{p.peran}</div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="mt-6 rounded-[var(--radius-container)] border border-line bg-panel p-4">
+        <div className="flex items-center gap-3">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-panel-2 text-stone-700"><QrCode size={20} /></span>
+          <div className="flex-1">
+            <div className="font-semibold text-stone-900">Beli daging? Cek asalnya</div>
+            <div className="text-xs text-stone-500">Pindai QR di kemasan, tanpa perlu akun</div>
           </div>
-        </section>
-      ))}
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Button href="/pindai" variant="secondary" size="sm"><QrCode size={15} />Pindai QR</Button>
+          <Button href="/q/LI-0001" variant="outline" size="sm">Lihat contoh</Button>
+        </div>
+      </section>
 
-      <div className="mt-8 grid grid-cols-2 gap-2">
-        <Button href="/pindai" variant="outline"><QrCode size={17} />Pindai QR</Button>
-        <Button variant="outline" onClick={() => { if (confirm("Kembalikan semua data demo ke awal?")) reset(); }}><RotateCcw size={16} />Reset data</Button>
+      <div className="mt-6 flex justify-center">
+        <Button variant="ghost" size="sm" onClick={() => { if (confirm("Kembalikan semua data demo ke awal? Akun yang Anda daftarkan juga akan terhapus.")) reset(); }}><RotateCcw size={15} />Reset data demo</Button>
       </div>
-      <p className="mt-6 text-center text-xs leading-relaxed text-stone-400">
+      <p className="mt-3 text-center text-xs leading-relaxed text-stone-400">
         Data demo tersimpan di browser ini. Pembayaran DOKU, e-KYC, WhatsApp, dan Polygon disimulasikan.<br />
         <Link href="/segera" className="underline">Fitur setelah MVP</Link>
       </p>

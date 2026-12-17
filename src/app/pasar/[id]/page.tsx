@@ -70,7 +70,7 @@ export default function DetailPasar() {
           <Button onClick={() => setMode("beli")}>Beli {rupiah(t.harga ?? 0)}</Button>
         </div>
       ) : (
-        <p className="text-center text-sm text-stone-500">{me ? (t.pemegangId === me.usahaId ? "Ini ternak usaha Anda." : "Ternak ini sedang tidak dijual.") : "Pilih peran pembeli untuk membeli."}</p>
+        <p className="text-center text-sm text-stone-500">{me ? (t.pemegangId === me.usahaId ? "Ini ternak usaha Anda." : "Ternak ini sedang tidak dijual.") : "Masuk sebagai pembeli untuk membeli."}</p>
       )}
 
       <Sheet open={!!mode} onClose={() => setMode(null)} title={mode === "beli" ? "Beli dengan harga pasang" : "Ajukan tawaran"}>

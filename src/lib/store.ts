@@ -2,7 +2,20 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { buatSeed, type Data } from "./seed";
-import type { Bagian, Catatan, JenisCatatan, Pesanan, ProsesRph, Ternak } from "./types";
+import type { Bagian, Catatan, JenisCatatan, JenisUsaha, Lapis, Persona, Pesanan, ProsesRph, Ternak, Usaha } from "./types";
+
+export interface DataDaftar {
+  jenis: JenisUsaha | "pembeli";
+  nama: string;
+  email: string;
+  telepon?: string;
+  sandi: string;
+  namaUsaha?: string;
+  kota?: string;
+  alamat?: string;
+  halal?: boolean;
+  jenisTempat?: string;
+}
 import { HARI, biayaLayanan, hashHex, kisaran, sidik, tx } from "./util";
 
 export interface State extends Data {
@@ -11,6 +24,11 @@ export interface State extends Data {
   toast: string | null;
   setToast: (t: string | null) => void;
   setPersona: (id: string | null) => void;
+  masuk: (email: string, sandi: string) => { ok: true; persona: Persona } | { ok: false; pesan: string };
+  keluar: () => void;
+  daftar: (d: DataDaftar) => { ok: true; email: string } | { ok: false; pesan: string };
+  tambahAnggota: (d: { nama: string; email: string; telepon?: string; peran: string; lapis: Lapis }) => { ok: true; sandi: string } | { ok: false; pesan: string };
+  ubahAnggota: (pid: string, patch: Partial<Pick<Persona, "peran" | "lapis" | "aktif">>) => void;
   reset: () => void;
   setOffline: (v: boolean) => void;
   sinkron: () => void;
@@ -100,6 +118,56 @@ export const useStore = create<State>()(
         toast: null,
         setToast: (t) => set({ toast: t }),
         setPersona: (pid) => set({ personaId: pid }),
+        masuk: (email, sandi) => {
+          const e = email.trim().toLowerCase();
+          const p = s().persona.find((x) => x.email.toLowerCase() === e);
+          if (!p) return { ok: false, pesan: "Email ini belum terdaftar. Periksa lagi atau daftar dulu." };
+          if (p.sandi !== sandi) return { ok: false, pesan: "Kata sandi salah." };
+          if (p.aktif === false) return { ok: false, pesan: "Akun ini dinonaktifkan oleh admin usaha." };
+          set({ personaId: p.id, toast: `Selamat datang, ${p.nama}` });
+          return { ok: true, persona: p };
+        },
+        keluar: () => set({ personaId: null, toast: "Anda sudah keluar" }),
+        daftar: (d) => {
+          const e = d.email.trim().toLowerCase();
+          if (s().persona.some((x) => x.email.toLowerCase() === e)) return { ok: false, pesan: "Email ini sudah dipakai akun lain." };
+          const pid = id("p");
+          let usahaId: string | undefined;
+          if (d.jenis !== "pembeli") {
+            usahaId = id("u");
+            const u: Usaha = {
+              id: usahaId, nama: d.namaUsaha!.trim(), jenis: d.jenis, kota: d.kota!.trim(), alamat: d.alamat!.trim(),
+              lat: -7.0 + Math.random() * 0.6, lng: 110.2 + Math.random() * 0.6, grup: `g-${pid}`, rekamJejak: 0,
+              halal: d.jenis === "rph" ? !!d.halal : undefined, jenisTempat: d.jenis === "penjual" ? d.jenisTempat : undefined,
+            };
+            set((st) => ({ usaha: [...st.usaha, u] }));
+          }
+          const p: Persona = {
+            id: pid, nama: d.nama.trim(), peran: d.jenis === "pembeli" ? "Pembeli" : "Admin", lapis: d.jenis === "pembeli" ? "pembeli" : "pemilik",
+            usahaId, avatar: d.jenis === "pembeli" ? "🙋🏽" : d.jenis === "rph" ? "👨🏽‍💼" : d.jenis === "penjual" ? "🧑🏽‍🍳" : "🧑🏽‍🌾",
+            email: e, sandi: d.sandi, telepon: d.telepon?.trim(), aktif: true, dibuat: Date.now(),
+          };
+          set((st) => ({ persona: [...st.persona, p] }));
+          return { ok: true, email: e };
+        },
+        tambahAnggota: (d) => {
+          const p = me();
+          if (!p?.usahaId) return { ok: false, pesan: "Hanya akun usaha yang bisa menambah anggota." };
+          const e = d.email.trim().toLowerCase();
+          if (s().persona.some((x) => x.email.toLowerCase() === e)) return { ok: false, pesan: "Email ini sudah dipakai akun lain." };
+          const sandi = `tq${Math.floor(100000 + Math.random() * 900000)}`;
+          const baru: Persona = {
+            id: id("p"), nama: d.nama.trim(), peran: d.peran, lapis: d.lapis, usahaId: p.usahaId,
+            avatar: d.lapis === "pekerja" ? "👷🏽" : d.lapis === "pengelola" ? "🧑🏽‍💼" : "👤", email: e, sandi, telepon: d.telepon?.trim(), aktif: true, dibuat: Date.now(),
+          };
+          set((st) => ({ persona: [...st.persona, baru] }));
+          toast(`${baru.nama} ditambahkan sebagai ${d.peran}`);
+          return { ok: true, sandi };
+        },
+        ubahAnggota: (pid, patch) => {
+          set((st) => ({ persona: st.persona.map((x) => (x.id === pid ? { ...x, ...patch } : x)) }));
+          toast("Data anggota diperbarui");
+        },
         reset: () => set({ ...buatSeed(), personaId: null, offline: false, toast: "Data demo dikembalikan ke awal" }),
         setOffline: (v) => {
           set({ offline: v });
@@ -568,7 +636,7 @@ export const useStore = create<State>()(
       }
     },
     {
-      name: "ternaqin-demo-v1",
+      name: "ternaqin-demo-v2",
       storage: createJSONStorage(() => localStorage),
       partialize: (st) => {
         const { toast: _t, ...rest } = st;

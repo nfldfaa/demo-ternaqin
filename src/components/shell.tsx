@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Bell, Boxes, ClipboardList, Home, LayoutGrid, Moon, QrCode, ReceiptText, ShieldCheck, ShoppingBag, Store, Sun, User, Users, Wallet, Wifi, WifiOff, Wrench,
+  Bell, Boxes, ClipboardList, Home, LayoutGrid, LogIn, Moon, QrCode, ReceiptText, ShieldCheck, ShoppingBag, Store, Sun, User, Wallet, Wifi, WifiOff, Wrench,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { cx } from "@/lib/util";
@@ -74,7 +74,8 @@ export function berandaUntuk(p: Persona | undefined, jenis?: string) {
   return navUntuk(p, jenis)[0]?.href ?? "/";
 }
 
-const PUBLIK = ["/", "/pindai", "/segera"];
+const PUBLIK = ["/", "/pindai", "/segera", "/masuk", "/daftar"];
+const TANPA_KEPALA = ["/", "/masuk", "/daftar"];
 
 export function useHydrated() {
   const [h, setH] = useState(false);
@@ -121,7 +122,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const nav = navUntuk(me, ws?.jenis);
   const isPublik = PUBLIK.includes(path) || path.startsWith("/q/");
   const unread = me ? notif.filter((n) => !n.dibaca && (n.untuk === me.id || n.untuk === me.usahaId)).length : 0;
-  const showTop = path !== "/";
+  const showTop = !TANPA_KEPALA.includes(path);
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md bg-body relative sm:border-x sm:border-line">
@@ -146,18 +147,18 @@ export function Shell({ children }: { children: ReactNode }) {
             </Link>
           )}
           <button onClick={ganti} className={ikonBulat} aria-label={tema === "gelap" ? "Pakai mode terang" : "Pakai mode gelap"}>{tema === "gelap" ? <Sun size={18} /> : <Moon size={18} />}</button>
-          <Link href="/" className={ikonBulat} aria-label="Ganti peran" title="Ganti peran"><Users size={18} /></Link>
+          {!me && <Link href={`/masuk?lanjut=${encodeURIComponent(path)}`} className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-on-brand"><LogIn size={16} />Masuk</Link>}
         </header>
       )}
-      <main className={cx("px-4 pt-2", nav.length && path !== "/" ? "pb-32" : "pb-10")}>
+      <main className={cx("px-4 pt-2", nav.length && !TANPA_KEPALA.includes(path) ? "pb-32" : "pb-10")}>
         {!me && !isPublik ? (
           <div className="py-16 text-center">
-            <p className="text-stone-600 mb-4">Pilih peran dulu untuk membuka halaman ini.</p>
-            <Button href="/">Pilih peran</Button>
+            <p className="text-stone-600 mb-4">Masuk dulu untuk membuka halaman ini.</p>
+            <Button href={`/masuk?lanjut=${encodeURIComponent(path)}`}><LogIn size={17} />Masuk</Button>
           </div>
         ) : children}
       </main>
-      {nav.length > 0 && path !== "/" && (
+      {nav.length > 0 && !TANPA_KEPALA.includes(path) && (
         <nav className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 px-3 pb-[max(12px,env(safe-area-inset-bottom))]">
           <div className="flex gap-1 rounded-full border border-line bg-panel/90 p-1.5 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.35)] backdrop-blur-md">
             {nav.map((n) => {
