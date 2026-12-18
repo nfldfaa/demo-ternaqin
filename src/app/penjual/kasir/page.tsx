@@ -82,7 +82,7 @@ export default function Kasir() {
               <div className="flex justify-between border-t border-dashed mt-2 pt-2 font-bold"><span>TOTAL</span><span>{rupiah(struk.total)}</span></div>
               <div className="mt-2 text-center text-xs">Pindai QR di kemasan untuk melihat asal daging</div>
             </div>
-            <SimNote>Struk dikirim lewat WhatsApp bila pembeli memberikan nomornya (simulasi).</SimNote>
+            <SimNote>Struk dikirim lewat WhatsApp (simulasi).</SimNote>
             <div className="mt-3"><Button full onClick={() => setStruk(null)}>Transaksi baru</Button></div>
           </>
         )}

@@ -54,7 +54,7 @@ export default function DetailPesanan() {
           <Button full disabled={!sk} onClick={() => st.setujuiPesanan(p.id, bank)}>Setuju dan buat nomor VA</Button>
         </Card>
       )}
-      {p.status === "menunggu_persetujuan" && sebagaiPenjual && <SimNote>Menunggu pembeli menyetujui S&K dan membayar dalam 24 jam.</SimNote>}
+      {p.status === "menunggu_persetujuan" && sebagaiPenjual && <SimNote>Menunggu pembeli membayar (maks. 24 jam).</SimNote>}
 
       {p.status === "menunggu_bayar" && (
         <Card className="mb-4">
@@ -63,7 +63,7 @@ export default function DetailPesanan() {
           <div className="mt-1 text-sm">Total <b>{rupiah(p.total)}</b> · bayar dalam <b>{sisaJam} jam</b> (sampai {jam(p.batasBayar!)})</div>
           {pembeli && <div className="mt-3"><Button full onClick={() => setPin(true)}>Bayar sekarang (simulasi)</Button></div>}
           {sebagaiPenjual && <p className="mt-2 text-xs text-stone-500">Bila tidak dibayar dalam 24 jam, pesanan batal otomatis dan ternak kembali tampil di pasar.</p>}
-          <div className="mt-3"><SimNote>Pembayaran asli lewat DOKU belum tersambung. Tombol di atas meniru konfirmasi PIN dari aplikasi bank.</SimNote></div>
+          <div className="mt-3"><SimNote>Pembayaran DOKU masih simulasi.</SimNote></div>
         </Card>
       )}
 
@@ -86,7 +86,7 @@ export default function DetailPesanan() {
           )}
         </Card>
       )}
-      {p.status === "dikirim" && sebagaiPenjual && <div className="mb-4"><SimNote>Ternak dalam pengiriman. Dana dilepas setelah {p.pembeliNama} memindai QR di gerbang.</SimNote></div>}
+      {p.status === "dikirim" && sebagaiPenjual && <div className="mb-4"><SimNote>Dalam pengiriman. Dana cair setelah {p.pembeliNama} memindai QR.</SimNote></div>}
 
       {p.status === "titip_berjalan" && (
         <Card className="mb-4">

@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { Flag, Link2, QrCode, Scale } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { Badge, Button, Card, Empty, Row, Section, Sheet, Stat, Tabs, inputCls } from "@/components/ui";
+import { KepalaBeranda, type AksiItem } from "@/components/beranda";
+import { Badge, Button, Card, Empty, KartuJudul, Row, Section, Sheet, Stat, Tabs, inputCls } from "@/components/ui";
 import { GrafikArea, PilihPeriode, TileBatang, deretPeriode, type Periode } from "@/components/grafik";
 import { relatif, rupiah, tglJam } from "@/lib/util";
 
@@ -25,47 +27,30 @@ export default function Tim() {
   const data = deretPeriode(Math.max(ditahan, 1), periode, 17, 0.7);
   const ubah = ((data[data.length - 1].nilai - data[0].nilai) / (data[0].nilai || 1)) * 100;
 
+  const nLap = lap.filter((x) => x.status === "baru").length;
+  const nSgk = sgk.filter((x) => x.status === "terbuka").length;
+  const nPer = per.filter((x) => x.status === "terbuka").length;
+  const aksi: AksiItem[] = [
+    { label: nLap ? `Laporan (${nLap})` : "Laporan", icon: Flag, onClick: () => setTab("laporan"), utama: true },
+    { label: nSgk ? `Sengketa (${nSgk})` : "Sengketa", icon: Scale, onClick: () => setTab("sengketa") },
+    { label: "Angkur", icon: Link2, onClick: () => { st.angkurMendesak(); setTab("angkur"); } },
+    { label: "Pindai QR", icon: QrCode, href: "/pindai", diBawah: true },
+  ];
+
   return (
     <div>
-      <div className="mb-4 md:mb-6">
-        <div className="text-[13px] text-stone-500 md:text-sm">Pengawasan data, laporan, dan sengketa di seluruh platform</div>
-        <h1 className="text-[26px] font-medium tracking-[-0.03em] text-stone-900 md:text-[34px]">Panel Admin TernaQin</h1>
-      </div>
-      <div className="mb-4 grid grid-cols-1 gap-3 md:mb-6 md:gap-4 lg:grid-cols-12">
-        <section className="relative overflow-hidden rounded-[var(--radius-container)] bg-hero p-4 text-white md:p-6 lg:col-span-8">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="text-sm text-white/80">Dana ditahan di DOKU</div>
-              <div className="mt-1 flex flex-wrap items-center gap-2.5">
-                <span className="angka text-[34px] leading-none md:text-[48px]">{rupiah(ditahan)}</span>
-                <span className="rounded-full bg-white px-2.5 py-1 text-[13px] font-medium text-[#0b3d1f]">{ubah >= 0 ? "↗" : "↘"} {Math.abs(ubah).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%</span>
-              </div>
-              <div className="mt-1.5 text-[13px] text-white/75">{st.pesanan.length} pesanan · {rupiah(dilepas)} sudah dilepas ke penjual</div>
-            </div>
-            <PilihPeriode value={periode} onChange={setPeriode} />
-          </div>
-          <GrafikArea data={data} gaya="hero" tinggi={190} className="mt-4" format={(n) => `${(n / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 0 })} jt`} />
-        </section>
-        <div className="grid grid-cols-2 gap-3 md:gap-4 lg:col-span-4">
-          <Stat label="Usaha terdaftar" value={st.usaha.length} sub={`${st.usaha.filter((u) => u.jenis === "peternakan").length} peternakan · ${st.usaha.filter((u) => u.jenis === "rph").length} RPH · ${st.usaha.filter((u) => u.jenis === "penjual").length} penjual`} mark="hijau" />
-          <Stat label="Pengguna" value={st.persona.filter((p) => p.lapis !== "tim").length} sub={`${st.persona.filter((p) => p.lapis === "pembeli").length} pembeli`} mark="biru" />
-          <Stat label="Label induk" value={st.label.length} sub={`${belumDiangkur} belum diangkur`} mark="kuning" />
-          <Stat label="Laporan baru" value={lap.filter((x) => x.status === "baru").length} sub={`${per.filter((x) => x.status === "terbuka").length} peringatan · ${sgk.filter((x) => x.status === "terbuka").length} sengketa`} mark="merah" tone={lap.some((x) => x.status === "baru") ? "merah" : undefined} />
-          <section className="col-span-2 rounded-[24px] border border-line bg-panel p-4">
-            <div className="mb-3 text-[13px] text-stone-500">Usaha per jenis</div>
-            <TileBatang tinggi={110} items={[
-              { label: "Peternakan", persen: (st.usaha.filter((u) => u.jenis === "peternakan").length / st.usaha.length) * 100, warna: "oranye" },
-              { label: "RPH", persen: (st.usaha.filter((u) => u.jenis === "rph").length / st.usaha.length) * 100, warna: "kuning" },
-              { label: "Penjual", persen: (st.usaha.filter((u) => u.jenis === "penjual").length / st.usaha.length) * 100, warna: "tinta" },
-            ]} />
-          </section>
-        </div>
+      <KepalaBeranda nama="Sinta" aksi={aksi} />
+      <div className="mb-4 grid grid-cols-2 gap-3 md:mb-6 md:grid-cols-4 md:gap-4">
+        <Stat label="Usaha" value={st.usaha.length} sub={`${st.usaha.filter((u) => u.jenis === "peternakan").length} peternakan · ${st.usaha.filter((u) => u.jenis === "rph").length} RPH`} mark="hijau" />
+        <Stat label="Pengguna" value={st.persona.filter((p) => p.lapis !== "tim").length} sub={`${st.persona.filter((p) => p.lapis === "pembeli").length} pembeli`} mark="biru" />
+        <Stat label="Label" value={st.label.length} sub={`${belumDiangkur} belum diangkur`} mark="kuning" />
+        <Stat label="Perlu ditinjau" value={nLap + nSgk + nPer} sub={`${nLap} laporan · ${nSgk} sengketa`} mark="merah" tone={nLap + nSgk ? "merah" : undefined} />
       </div>
       <Tabs value={tab} onChange={setTab} items={[
-        { v: "peringatan", label: "Peringatan" },
-        { v: "laporan", label: "Laporan", n: lap.filter((x) => x.status === "baru").length },
-        { v: "sengketa", label: "Sengketa", n: sgk.filter((x) => x.status === "terbuka").length },
-        { v: "angkur", label: "Polygon" },
+        { v: "peringatan", label: "Peringatan", n: nPer },
+        { v: "laporan", label: "Laporan", n: nLap },
+        { v: "sengketa", label: "Sengketa", n: nSgk },
+        { v: "angkur", label: "Blockchain" },
       ]} />
 
       {tab === "peringatan" && (
@@ -93,7 +78,7 @@ export default function Tim() {
               <div className="text-xs text-stone-500 mt-1">Dari {l.pelapor} · {relatif(l.waktu)}</div>
               {l.status === "baru" && (
                 <div className="mt-3 flex gap-2">
-                  <Button size="sm" variant="danger" onClick={() => st.tindakLaporan(l.id, true)}>Tandai label ditinjau</Button>
+                  <Button size="sm" variant="danger" onClick={() => st.tindakLaporan(l.id, true)}>Tinjau label</Button>
                   <Button size="sm" variant="outline" onClick={() => st.tindakLaporan(l.id, false)}>Tutup laporan</Button>
                 </div>
               )}
@@ -104,7 +89,7 @@ export default function Tim() {
 
       {tab === "sengketa" && (
         <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
-          {sgk.length === 0 && <Empty>Belum ada sengketa. Coba buka sengketa dari halaman pesanan sebagai pembeli.</Empty>}
+          {sgk.length === 0 && <Empty>Belum ada sengketa.</Empty>}
           {sgk.map((d) => {
             const p = st.pesanan.find((x) => x.id === d.pesananId);
             return (
@@ -115,8 +100,8 @@ export default function Tim() {
                 {d.putusan && <div className="mt-2 rounded-[16px] bg-panel-2 px-3 py-2 text-sm">{d.putusan} · {d.petugas}</div>}
                 {d.status === "terbuka" && (
                   <div className="mt-3 flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => st.putusSengketa(d.id, "pembeli")}>Kembalikan ke pembeli</Button>
-                    <Button size="sm" onClick={() => st.putusSengketa(d.id, "penjual")}>Lepas ke penjual</Button>
+                    <Button size="sm" variant="outline" onClick={() => st.putusSengketa(d.id, "pembeli")}>Refund pembeli</Button>
+                    <Button size="sm" onClick={() => st.putusSengketa(d.id, "penjual")}>Bayar penjual</Button>
                   </div>
                 )}
               </Card>
@@ -128,9 +113,8 @@ export default function Tim() {
       {tab === "angkur" && (
         <>
           <Card className="mb-3">
-            <div className="font-semibold">Angkur ke Polygon</div>
-            <p className="text-sm text-stone-600 mt-1">Sidik data semua catatan dirangkum dan disimpan di Polygon tiap minggu. Angkur mendesak dipakai bila ada label atau sengketa yang perlu segera dibuktikan.</p>
-            <div className="mt-2 text-sm">{belumDiangkur} label belum diangkur.</div>
+            <div className="font-semibold">Catat ke blockchain</div>
+            <p className="mt-1 text-sm text-stone-600">Otomatis tiap minggu. {belumDiangkur} label menunggu.</p>
             <Button className="mt-3" size="sm" onClick={() => st.angkurMendesak()}>Angkur sekarang</Button>
           </Card>
           <Section title="Riwayat angkur">
@@ -145,6 +129,32 @@ export default function Tim() {
           </Section>
         </>
       )}
+
+
+      <div className="mt-6 grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-12">
+        <section className="relative overflow-hidden rounded-[var(--radius-container)] bg-hero p-4 text-white md:p-6 lg:col-span-8">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-sm text-white/80">Dana ditahan</div>
+              <div className="mt-1 flex flex-wrap items-center gap-2.5">
+                <span className="angka text-[34px] leading-none md:text-[48px]">{rupiah(ditahan)}</span>
+                <span className="rounded-full bg-white px-2.5 py-1 text-[13px] font-medium text-[#0b3d1f]">{ubah >= 0 ? "↗" : "↘"} {Math.abs(ubah).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%</span>
+              </div>
+              <div className="mt-1.5 text-[13px] text-white/75">{st.pesanan.length} pesanan · {rupiah(dilepas)} dilepas</div>
+            </div>
+            <PilihPeriode value={periode} onChange={setPeriode} />
+          </div>
+          <GrafikArea data={data} gaya="hero" tinggi={190} className="mt-4" format={(n) => `${(n / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 0 })} jt`} />
+        </section>
+        <section className="kartu-bayang rounded-[var(--radius-container)] border border-line bg-panel p-4 md:p-5 lg:col-span-4">
+          <KartuJudul title="Usaha per jenis" />
+          <TileBatang tinggi={200} items={[
+            { label: "Peternakan", persen: (st.usaha.filter((u) => u.jenis === "peternakan").length / st.usaha.length) * 100, warna: "oranye" },
+            { label: "RPH", persen: (st.usaha.filter((u) => u.jenis === "rph").length / st.usaha.length) * 100, warna: "kuning" },
+            { label: "Penjual", persen: (st.usaha.filter((u) => u.jenis === "penjual").length / st.usaha.length) * 100, warna: "tinta" },
+          ]} />
+        </section>
+      </div>
 
       <Sheet open={!!tindak} onClose={() => setTindak(null)} title="Catat tindakan">
         <textarea className={inputCls + " h-24 py-2"} value={teks} onChange={(e) => setTeks(e.target.value)} placeholder="Sudah dikonfirmasi ke RPH, timbangan dikalibrasi ulang" />

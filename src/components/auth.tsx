@@ -26,7 +26,7 @@ function SampingUmum() {
   return (
     <div>
       <h2 className="text-[34px] font-semibold leading-tight tracking-tight xl:text-[40px]">Satu catatan ternak, dari kandang sampai meja makan.</h2>
-      <p className="mt-4 max-w-md text-[15px] leading-relaxed opacity-85">Peternakan, Rumah Potong, penjual daging, dan pembeli memakai catatan yang sama. Setiap peran masuk lewat halamannya sendiri.</p>
+      <p className="mt-4 max-w-md text-[15px] leading-relaxed opacity-85">Satu catatan untuk peternak, Rumah Potong, penjual, dan pembeli.</p>
       <ul className="mt-8 space-y-3 text-[15px]">
         {["Catatan harian lewat QR, tetap jalan tanpa sinyal", "Dana penjualan ditahan sampai ternak diterima", "Pembeli memindai QR dan melihat riwayat lengkap"].map((t) => (
           <li key={t} className="flex items-start gap-3"><span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-current/15"><Check size={14} /></span>{t}</li>

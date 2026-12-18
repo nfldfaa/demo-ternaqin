@@ -79,8 +79,8 @@ export default function ProsesRph() {
             <Card>
               {p.ditahanSelisih ? (
                 <>
-                  <div className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 mb-3"><AlertTriangle size={18} className="shrink-0" /><div>Berat di gerbang {p.beratTerima} kg, selisih <b>{p.selisihPersen}%</b> dari timbang terakhir di peternakan (lebih dari 5%). Ternak ditahan dan peringatan dikirim ke peternakan serta Tim TernaQin.</div></div>
-                  <p className="text-xs text-stone-600 mb-3">Pemilik boleh tetap melanjutkan. Label yang terbit akan diberi tanda &quot;asal tidak terverifikasi&quot;.</p>
+                  <div className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 mb-3"><AlertTriangle size={18} className="shrink-0" /><div>Berat di gerbang {p.beratTerima} kg, selisih <b>{p.selisihPersen}%</b> dari timbangan peternakan. Ternak ditahan, peternak dan Tim TernaQin diberi tahu.</div></div>
+                  <p className="text-xs text-stone-600 mb-3">Bila dilanjutkan, label diberi tanda &quot;asal belum terverifikasi&quot;.</p>
                   <Button full variant="outline" onClick={() => st.lanjutSelisih(t.id)}>Pemilik memutuskan lanjut</Button>
                 </>
               ) : (

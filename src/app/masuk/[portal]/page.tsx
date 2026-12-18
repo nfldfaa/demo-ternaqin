@@ -92,7 +92,7 @@ export default function MasukPeran() {
             <button type="button" onClick={() => setLihat(!lihat)} className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-stone-500 hover:bg-panel" aria-label={lihat ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}>{lihat ? <EyeOff size={17} /> : <Eye size={17} />}</button>
           </div>
         </Field>
-        <div className="mb-4 -mt-1 text-right"><button type="button" onClick={() => setGalat("Di demo ini, kata sandi semua akun contoh adalah demo1234. Atur ulang kata sandi lewat email hadir setelah MVP.")} className="text-sm font-medium text-emerald-700">Lupa kata sandi?</button></div>
+        <div className="mb-4 -mt-1 text-right"><button type="button" onClick={() => setGalat("Kata sandi semua akun demo: demo1234.")} className="text-sm font-medium text-emerald-700">Lupa kata sandi?</button></div>
         <Button type="submit" full size="lg"><LogIn size={18} />Masuk sebagai {portal.singkat}</Button>
       </form>
 

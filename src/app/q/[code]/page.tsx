@@ -179,7 +179,7 @@ export default function HalamanQR() {
       <p className="mt-6 text-center text-[11px] text-stone-400">TernaQin · <Link href="/" className="underline">Coba demo lengkap</Link></p>
 
       <Sheet open={verif} onClose={() => setVerif(false)} title="Periksa keaslian catatan">
-        <p className="text-sm text-stone-600 mb-3">Setiap minggu, sidik data semua catatan dirangkum dan disimpan di jaringan Polygon. Bila ada catatan yang diubah diam-diam, sidiknya tidak akan cocok.</p>
+        <p className="text-sm text-stone-600 mb-3">Sidik data dicatat ke Polygon tiap minggu. Bila ada yang diubah, sidiknya tidak cocok.</p>
         <Card className="!p-3 mb-3">
           {label ? (
             <>
@@ -191,7 +191,7 @@ export default function HalamanQR() {
           ) : <Row label="Angkur terakhir" value={st.angkur.length ? tglJam(st.angkur[st.angkur.length - 1].waktu) : "-"} />}
         </Card>
         <div className={cx("rounded-xl px-3 py-2 text-sm mb-3", label?.tx || !label ? "bg-emerald-50 text-emerald-800" : "bg-stone-100 text-stone-700")}>{label?.tx || !label ? "✅ Cocok. Catatan tidak berubah sejak diangkur." : "⏳ Label baru, masuk ke angkur berikutnya."}</div>
-        <SimNote>Di demo ini sidik dan nomor transaksi Polygon dibuat secara simulasi.</SimNote>
+        <SimNote>Data blockchain di demo ini simulasi.</SimNote>
       </Sheet>
 
       <Sheet open={lapor} onClose={() => setLapor(false)} title="Laporkan label ini">

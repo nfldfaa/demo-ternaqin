@@ -1,45 +1,52 @@
 "use client";
 import Link from "next/link";
-import { ArrowUpRight, Sparkles } from "lucide-react";
+import { CheckCircle2, ChevronRight } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { saranUntuk } from "@/lib/cerdas";
+import { saranUntuk, type Saran } from "@/lib/cerdas";
 import { cx } from "@/lib/util";
 
 const WARNA = { penting: "bg-tile-orange", perhatian: "bg-tile-yellow", info: "bg-tile-blue" } as const;
 
-/** Saran Sistem Cerdas, ditampilkan seperti kartu "insight" pada referensi. */
-export function KartuCerdas({ usahaId, max = 4, polos }: { usahaId: string; max?: number; polos?: boolean }) {
+function Baris({ s }: { s: Saran }) {
+  const isi = (
+    <>
+      <span className={cx("h-2 w-2 shrink-0 rounded-full", WARNA[s.tingkat])} />
+      <div className="min-w-0 flex-1">
+        <div className="line-clamp-2 text-[14px] font-medium leading-snug text-stone-900">{s.judul}</div>
+        <div className="truncate text-[12.5px] text-stone-500">{s.isi}</div>
+      </div>
+      {s.link && (
+        <span className="flex shrink-0 items-center gap-0.5 rounded-full border border-line bg-panel px-3 py-1.5 text-[12.5px] font-medium text-stone-800 transition group-hover:border-transparent group-hover:bg-nav-aktif group-hover:text-on-nav-aktif">
+          {s.aksi ?? "Buka"}<ChevronRight size={14} className="-mr-1" />
+        </span>
+      )}
+    </>
+  );
+  const cls = "group flex items-center gap-3 py-3 first:pt-1 last:pb-1";
+  return s.link ? <Link href={s.link} className={cls}>{isi}</Link> : <div className={cls}>{isi}</div>;
+}
+
+/** Daftar hal yang perlu ditindak hari ini. Diurutkan dari yang paling penting. */
+export function KartuCerdas({ usahaId, max = 4, polos, className, saring }: { usahaId: string; max?: number; polos?: boolean; className?: string; saring?: (s: Saran) => boolean }) {
   const st = useStore();
-  const list = saranUntuk(st, usahaId).slice(0, max);
+  const semua = saranUntuk(st, usahaId).filter((s) => !saring || saring(s));
+  const list = semua.slice(0, max);
   const isi = !list.length ? (
-    <div className="hatch rounded-[20px] p-4 text-sm text-stone-600">Semua beres. Sistem Cerdas belum menemukan hal yang perlu perhatian.</div>
-  ) : (
-    <div className="space-y-2">
-      {list.map((s) => {
-        const body = (
-          <>
-            <span className={cx("mt-1 h-8 w-1 shrink-0 rounded-full", WARNA[s.tingkat as keyof typeof WARNA] ?? "bg-tile-blue")} />
-            <div className="min-w-0 flex-1">
-              <div className="text-[14px] font-medium leading-snug text-stone-900">{s.judul}</div>
-              <div className="mt-0.5 text-[12.5px] leading-relaxed text-stone-500">{s.isi}</div>
-            </div>
-            {s.link && <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-panel text-stone-700 transition group-hover:bg-nav-aktif group-hover:text-on-nav-aktif"><ArrowUpRight size={16} /></span>}
-          </>
-        );
-        const cls = "group flex items-start gap-3 rounded-[20px] bg-panel-2 p-3.5";
-        return s.link ? <Link key={s.id} href={s.link} className={cls} aria-label={s.aksi ?? s.judul}>{body}</Link> : <div key={s.id} className={cls}>{body}</div>;
-      })}
+    <div className="flex items-center gap-3 rounded-[18px] bg-panel-2 px-4 py-3.5 text-sm text-stone-600">
+      <CheckCircle2 size={18} className="shrink-0 text-tile-green" />Semua beres hari ini
     </div>
+  ) : (
+    <div className="divide-y divide-line">{list.map((s) => <Baris key={s.id} s={s} />)}</div>
   );
   if (polos) return isi;
   return (
-    <div className="kartu-bayang rounded-[var(--radius-container)] border border-line bg-panel p-4 md:p-5">
-      <div className="mb-3 flex items-center gap-2">
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-tile-green text-[#06130c]"><Sparkles size={15} /></span>
-        <span className="text-[16px] font-medium text-stone-900">Sistem Cerdas</span>
-        <span className="ml-auto hidden text-[11px] text-stone-500 sm:block">memberi saran, tidak mengubah data</span>
+    <section className={cx("kartu-bayang rounded-[var(--radius-container)] border border-line bg-panel p-4 md:p-5", className)}>
+      <div className="mb-2 flex items-center gap-2">
+        <h2 className="text-[16px] font-medium tracking-[-0.01em] text-stone-900 md:text-[17px]">Perlu tindakan</h2>
+        {semua.length > 0 && <span className="rounded-full bg-tile-orange px-2 py-0.5 text-[11px] font-semibold text-white">{semua.length}</span>}
       </div>
       {isi}
-    </div>
+      {semua.length > max && <div className="mt-2 text-[12.5px] text-stone-500">+{semua.length - max} lainnya</div>}
+    </section>
   );
 }

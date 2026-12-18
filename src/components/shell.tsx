@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Bell, Boxes, Check, ChevronDown, ClipboardList, Home, LayoutGrid, LogIn, LogOut, Moon, QrCode, ReceiptText, ScanLine, ShieldCheck, ShoppingBag, Store, Sun, User, Users, Wallet, Wifi, WifiOff, Wrench,
+  Bell, Boxes, Check, ChevronDown, ClipboardList, Home, LayoutGrid, LogIn, LogOut, Menu, Moon, QrCode, ReceiptText, ShieldCheck, ShoppingBag, Store, Sun, User, Users, Wallet, Wifi, WifiOff, Wrench,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { cx } from "@/lib/util";
@@ -15,64 +15,58 @@ import { IKON_PATHS, KATA_PATH } from "@/lib/logo-paths";
 
 type Nav = { href: string; label: string; icon: typeof Home };
 
-export function navUntuk(p: Persona | undefined, jenis?: string): Nav[] {
-  if (!p) return [];
-  if (p.lapis === "tim") return [
-    { href: "/tim", label: "Panel", icon: ShieldCheck },
-    { href: "/pindai", label: "Pindai", icon: QrCode },
-    { href: "/notifikasi", label: "Notifikasi", icon: Bell },
-    { href: "/akun", label: "Akun", icon: User },
-  ];
-  if (p.lapis === "pembeli") return [
-    { href: "/pasar", label: "Pasar", icon: Store },
-    { href: "/pindai", label: "Pindai", icon: QrCode },
-    { href: "/pesanan", label: "Pesanan", icon: ShoppingBag },
-    { href: "/notifikasi", label: "Notifikasi", icon: Bell },
-    { href: "/akun", label: "Akun", icon: User },
-  ];
+/**
+ * Peta menu tiap peran.
+ * atas: tujuan utama di header (paling banyak 4), lainnya: tujuan sekunder,
+ * bawah: menu bawah di HP, aksi: tombol tengah untuk pekerjaan paling sering.
+ */
+export type PetaMenu = { atas: Nav[]; lainnya: Nav[]; bawah: Nav[]; aksi?: Nav };
+
+const N = {
+  beranda: (href: string): Nav => ({ href, label: "Beranda", icon: Home }),
+  ternak: { href: "/peternakan/ternak", label: "Ternak", icon: LayoutGrid },
+  catatan: { href: "/peternakan/catatan", label: "Catatan", icon: ClipboardList },
+  catat: { href: "/peternakan/catatan", label: "Catat", icon: ClipboardList },
+  jual: { href: "/peternakan/penjualan", label: "Penjualan", icon: Wallet },
+  inventaris: { href: "/peternakan/inventaris", label: "Inventaris", icon: Boxes },
+  operasional: { href: "/peternakan/operasional", label: "Operasional", icon: Wrench },
+  tugas: { href: "/peternakan/operasional", label: "Tugas", icon: Wrench },
+  pindai: { href: "/pindai", label: "Pindai", icon: QrCode },
+  pasar: { href: "/pasar", label: "Pasar", icon: Store },
+  beli: { href: "/pasar", label: "Beli ternak", icon: Store },
+  pesanan: { href: "/pesanan", label: "Pesanan", icon: ShoppingBag },
+  label: { href: "/rph/label", label: "Label", icon: QrCode },
+  stok: { href: "/penjual", label: "Stok", icon: Boxes },
+  kasir: { href: "/penjual/kasir", label: "Kasir", icon: ReceiptText },
+  laporan: { href: "/penjual/laporan", label: "Laporan", icon: ClipboardList },
+  panel: { href: "/tim", label: "Panel", icon: ShieldCheck },
+  notif: { href: "/notifikasi", label: "Notifikasi", icon: Bell },
+} satisfies Record<string, Nav | ((h: string) => Nav)>;
+
+export function petaMenu(p: Persona | undefined, jenis?: string): PetaMenu {
+  const kosong: PetaMenu = { atas: [], lainnya: [], bawah: [] };
+  if (!p) return kosong;
+  if (p.lapis === "tim") return { atas: [N.panel], lainnya: [], bawah: [N.panel, N.notif], aksi: N.pindai };
+  if (p.lapis === "pembeli") return { atas: [N.pasar, N.pesanan], lainnya: [], bawah: [N.pasar, N.pesanan], aksi: N.pindai };
   if (jenis === "peternakan") {
-    if (p.lapis === "pekerja") return [
-      { href: "/peternakan", label: "Beranda", icon: Home },
-      { href: "/peternakan/ternak", label: "Ternak", icon: LayoutGrid },
-      { href: "/peternakan/catatan", label: "Catat", icon: ClipboardList },
-      { href: "/peternakan/operasional", label: "Tugas", icon: Wrench },
-      { href: "/akun", label: "Akun", icon: User },
-    ];
-    return [
-      { href: "/peternakan", label: "Beranda", icon: Home },
-      { href: "/peternakan/ternak", label: "Ternak", icon: LayoutGrid },
-      { href: "/peternakan/catatan", label: "Catatan", icon: ClipboardList },
-      { href: "/peternakan/penjualan", label: "Jual", icon: Wallet },
-      { href: "/akun", label: "Akun", icon: User },
-    ];
+    const b = N.beranda("/peternakan");
+    if (p.lapis === "pekerja")
+      return { atas: [b, N.ternak, N.catatan, N.tugas], lainnya: [N.inventaris], bawah: [b, N.ternak, N.tugas], aksi: N.catat };
+    return { atas: [b, N.ternak, N.catatan, N.jual], lainnya: [N.inventaris, N.operasional], bawah: [b, N.ternak, { ...N.jual, label: "Jual" }], aksi: N.catat };
   }
-  if (jenis === "rph") return [
-    { href: "/rph", label: "Beranda", icon: Home },
-    { href: "/rph/label", label: "Label", icon: QrCode },
-    { href: "/pasar", label: "Beli ternak", icon: Store },
-    { href: "/pesanan", label: "Pesanan", icon: ShoppingBag },
-    { href: "/akun", label: "Akun", icon: User },
-  ];
+  if (jenis === "rph") {
+    const b = N.beranda("/rph");
+    return { atas: [b, N.label, N.beli, N.pesanan], lainnya: [], bawah: [b, N.label, { ...N.beli, label: "Beli" }, N.pesanan], aksi: { ...N.pindai, href: "/rph?pindai=1" } };
+  }
   if (jenis === "penjual") {
-    if (p.lapis === "pekerja") return [
-      { href: "/penjual", label: "Stok", icon: Boxes },
-      { href: "/penjual/kasir", label: "Kasir", icon: ReceiptText },
-      { href: "/pindai", label: "Pindai", icon: QrCode },
-      { href: "/akun", label: "Akun", icon: User },
-    ];
-    return [
-      { href: "/penjual", label: "Stok", icon: Boxes },
-      { href: "/penjual/kasir", label: "Kasir", icon: ReceiptText },
-      { href: "/penjual/laporan", label: "Laporan", icon: ClipboardList },
-      { href: "/pasar", label: "Beli ternak", icon: Store },
-      { href: "/akun", label: "Akun", icon: User },
-    ];
+    if (p.lapis === "pekerja") return { atas: [N.stok, N.kasir], lainnya: [], bawah: [N.stok, N.pindai], aksi: N.kasir };
+    return { atas: [N.stok, N.kasir, N.laporan, N.beli], lainnya: [], bawah: [N.stok, N.laporan, { ...N.beli, label: "Beli" }], aksi: N.kasir };
   }
-  return [];
+  return kosong;
 }
 
 export function berandaUntuk(p: Persona | undefined, jenis?: string) {
-  return navUntuk(p, jenis)[0]?.href ?? "/";
+  return petaMenu(p, jenis).atas[0]?.href ?? "/";
 }
 
 const PUBLIK = ["/", "/pindai", "/segera", "/daftar"];
@@ -82,24 +76,6 @@ const halamanAuth = (path: string) => path === "/" || path === "/daftar" || path
 
 /** Halaman dashboard yang memakai lebar penuh di laptop. */
 const LEBAR = ["/peternakan", "/peternakan/ternak", "/peternakan/catatan", "/peternakan/inventaris", "/peternakan/operasional", "/peternakan/penjualan", "/rph", "/rph/label", "/penjual", "/penjual/kasir", "/penjual/laporan", "/pasar", "/pesanan", "/tim", "/akun/tim"];
-
-/** Menu lengkap untuk panel samping di tablet dan laptop. */
-export function menuSamping(p: Persona | undefined, jenis?: string): { utama: Nav[]; lain: Nav[] } {
-  const inti = navUntuk(p, jenis).filter((n) => n.href !== "/akun" && n.href !== "/notifikasi");
-  if (!p) return { utama: [], lain: [] };
-  const tambahan: Nav[] = [];
-  if (jenis === "peternakan") {
-    tambahan.push({ href: "/peternakan/inventaris", label: "Inventaris", icon: Boxes });
-    if (p.lapis !== "pekerja") tambahan.push({ href: "/peternakan/operasional", label: "Operasional", icon: Wrench });
-  }
-  const utama = [...inti, ...tambahan.filter((t) => !inti.some((n) => n.href === t.href))];
-  const lain: Nav[] = [];
-  if (!utama.some((n) => n.href === "/pindai")) lain.push({ href: "/pindai", label: "Pindai QR", icon: QrCode });
-  lain.push({ href: "/notifikasi", label: "Notifikasi", icon: Bell });
-  if (p.usahaId && p.lapis !== "pekerja") lain.push({ href: "/akun/tim", label: "Tim usaha", icon: Users });
-  lain.push({ href: "/akun", label: "Akun", icon: User });
-  return { utama, lain };
-}
 
 const aktifDi = (path: string, href: string) =>
   path === href || (!["/peternakan", "/penjual", "/rph", "/akun"].includes(href) && path.startsWith(href + "/"));
@@ -136,67 +112,119 @@ function useRuangKerja(me?: Persona, ws?: Usaha) {
   return grup.length > 1 ? grup : [];
 }
 
-function MenuAkun({ me, ws, unread }: { me: Persona; ws?: Usaha; unread: number }) {
+function Sakelar({ nyala }: { nyala: boolean }) {
+  return (
+    <span className={cx("relative ml-auto h-6 w-10 shrink-0 rounded-full transition", nyala ? "bg-brand" : "bg-stone-300")}>
+      <span className={cx("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", nyala ? "left-[18px]" : "left-0.5")} />
+    </span>
+  );
+}
+
+const itemMenu = "flex w-full items-center gap-3 rounded-[14px] px-3 py-2.5 text-left text-sm font-medium text-stone-700 hover:bg-panel-2 hover:text-stone-900";
+
+function Melayang({ buka, tutup, children, className }: { buka: boolean; tutup: () => void; children: ReactNode; className?: string }) {
+  useEffect(() => {
+    if (!buka) return;
+    const f = (e: KeyboardEvent) => e.key === "Escape" && tutup();
+    window.addEventListener("keydown", f);
+    return () => window.removeEventListener("keydown", f);
+  }, [buka, tutup]);
+  if (!buka) return null;
+  return (
+    <>
+      <button type="button" aria-label="Tutup menu" className="fixed inset-0 z-40 cursor-default" onClick={tutup} />
+      <div className={cx("absolute z-50 overflow-hidden rounded-[22px] border border-line bg-panel p-1.5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.5)] animate-[naik_.15s_ease-out]", className)}>{children}</div>
+    </>
+  );
+}
+
+function MenuAkun({ me, ws }: { me: Persona; ws?: Usaha }) {
   const [buka, setBuka] = useState(false);
   const router = useRouter();
   const keluar = useStore((s) => s.keluar);
   const pindah = useStore((s) => s.pindahUsaha);
+  const offline = useStore((s) => s.offline);
+  const setOffline = useStore((s) => s.setOffline);
+  const { tema, ganti } = useTema();
   const ruang = useRuangKerja(me, ws);
-  const { lain } = menuSamping(me, ws?.jenis);
   const portal = portalUntuk(me, ws?.jenis);
-  useEffect(() => {
-    if (!buka) return;
-    const tutup = (e: KeyboardEvent) => e.key === "Escape" && setBuka(false);
-    window.addEventListener("keydown", tutup);
-    return () => window.removeEventListener("keydown", tutup);
-  }, [buka]);
+  const tutup = () => setBuka(false);
   return (
     <div className="relative shrink-0">
-      <button type="button" onClick={() => setBuka(!buka)} aria-expanded={buka} aria-label="Menu akun" className="flex h-10 items-center gap-2 rounded-full border border-line bg-panel py-1 pl-1 pr-1 text-sm font-medium text-stone-800 transition hover:bg-panel-2 md:h-11 md:pr-3">
+      <button type="button" onClick={() => setBuka(!buka)} aria-expanded={buka} aria-label="Menu akun" className="flex h-10 items-center gap-2 rounded-full border border-line bg-panel p-1 text-sm font-medium text-stone-800 transition hover:bg-panel-2 md:h-11 lg:pr-3">
         <span className="grid h-8 w-8 place-items-center rounded-full bg-panel-2 text-base md:h-9 md:w-9">{me.avatar}</span>
         <span className="hidden max-w-28 truncate lg:block">{me.nama}</span>
-        <ChevronDown size={16} className={cx("hidden text-stone-500 transition md:block", buka && "rotate-180")} />
+        <ChevronDown size={16} className={cx("hidden text-stone-500 transition lg:block", buka && "rotate-180")} />
       </button>
-      {buka && (
-        <>
-          <button type="button" aria-label="Tutup menu" className="fixed inset-0 z-40 cursor-default" onClick={() => setBuka(false)} />
-          <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-[min(300px,calc(100vw-24px))] overflow-hidden rounded-[24px] border border-line bg-panel p-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.5)] animate-[naik_.15s_ease-out]">
-            <div className="flex items-center gap-3 rounded-[18px] bg-panel-2 px-3 py-3">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-panel text-xl">{me.avatar}</span>
-              <div className="min-w-0">
-                <div className="truncate text-sm font-semibold text-stone-900">{me.nama}</div>
-                <div className="truncate text-xs text-stone-500">{me.peran}{me.tugas ? ` · ${me.tugas}` : ""}{portal ? ` · ${portal.judul}` : ""}</div>
-              </div>
-            </div>
-            {ruang.length > 0 && (
-              <div className="mt-2 border-b border-line pb-2">
-                <div className="px-3 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">Ruang kerja</div>
-                {ruang.map((u) => (
-                  <button key={u.id} type="button" onClick={() => { setBuka(false); if (u.id !== ws?.id) { pindah(u.id); router.push(berandaUntuk(me, u.jenis)); } }} className="flex w-full items-center gap-3 rounded-[14px] px-3 py-2.5 text-left text-sm hover:bg-panel-2">
-                    <span className={cx("h-2.5 w-2.5 shrink-0 rounded-full", u.id === ws?.id ? "bg-tile-green" : "bg-stone-300")} />
-                    <span className="min-w-0 flex-1"><span className="block truncate font-medium text-stone-900">{u.nama}</span><span className="block truncate text-xs text-stone-500">{u.kota}</span></span>
-                    {u.id === ws?.id && <Check size={16} className="text-brand" />}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="mt-1">
-              {lain.map((n) => {
-                const Icon = n.icon;
-                return (
-                  <Link key={n.href} href={n.href} onClick={() => setBuka(false)} className="flex items-center gap-3 rounded-[14px] px-3 py-2.5 text-sm font-medium text-stone-700 hover:bg-panel-2 hover:text-stone-900">
-                    <Icon size={18} />{n.label}
-                    {n.href === "/notifikasi" && unread > 0 && <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-tile-orange px-1.5 text-[10px] font-bold text-white">{unread}</span>}
-                  </Link>
-                );
-              })}
-              <button type="button" onClick={() => { setBuka(false); keluar(); router.push(portal ? `/masuk/${portal.id}` : "/masuk"); }} className="flex w-full items-center gap-3 rounded-[14px] px-3 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50">
-                <LogOut size={18} />Keluar
-              </button>
-            </div>
+      <Melayang buka={buka} tutup={tutup} className="right-0 top-[calc(100%+8px)] w-[min(288px,calc(100vw-24px))]">
+        <div className="flex items-center gap-3 px-3 pb-2.5 pt-2">
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-panel-2 text-xl">{me.avatar}</span>
+          <div className="min-w-0">
+            <div className="truncate text-sm font-semibold text-stone-900">{me.nama}</div>
+            <div className="truncate text-xs text-stone-500">{me.peran}{ws ? ` · ${ws.nama}` : ""}</div>
           </div>
-        </>
-      )}
+        </div>
+        {ruang.length > 0 && (
+          <div className="border-t border-line py-1">
+            <div className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-400">Ganti usaha</div>
+            {ruang.map((u) => (
+              <button key={u.id} type="button" onClick={() => { tutup(); if (u.id !== ws?.id) { pindah(u.id); router.push(berandaUntuk(me, u.jenis)); } }} className={itemMenu}>
+                <span className={cx("h-2 w-2 shrink-0 rounded-full", u.id === ws?.id ? "bg-tile-green" : "bg-stone-300")} />
+                <span className="min-w-0 flex-1 truncate">{u.nama}</span>
+                {u.id === ws?.id && <Check size={16} className="text-brand" />}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="border-t border-line py-1">
+          <Link href="/akun" onClick={tutup} className={itemMenu}><User size={18} />Akun saya</Link>
+          {me.usahaId && me.lapis !== "pekerja" && <Link href="/akun/tim" onClick={tutup} className={itemMenu}><Users size={18} />Tim usaha</Link>}
+        </div>
+        <div className="border-t border-line py-1">
+          <button type="button" onClick={(e) => ganti(e)} className={itemMenu}>{tema === "gelap" ? <Moon size={18} /> : <Sun size={18} />}Mode gelap<Sakelar nyala={tema === "gelap"} /></button>
+          {ws?.jenis === "peternakan" && (
+            <button type="button" onClick={() => setOffline(!offline)} className={itemMenu}><WifiOff size={18} />Coba tanpa sinyal<Sakelar nyala={offline} /></button>
+          )}
+        </div>
+        <div className="border-t border-line pt-1">
+          <button type="button" onClick={() => { tutup(); keluar(); router.push(portal ? `/masuk/${portal.id}` : "/masuk"); }} className={cx(itemMenu, "text-red-600 hover:bg-red-50 hover:text-red-700")}>
+            <LogOut size={18} />Keluar
+          </button>
+        </div>
+      </Melayang>
+    </div>
+  );
+}
+
+/** Tombol "Lainnya" di header untuk tujuan sekunder. */
+function MenuLainnya({ items, path }: { items: Nav[]; path: string }) {
+  const [buka, setBuka] = useState(false);
+  const aktif = items.some((n) => aktifDi(path, n.href));
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => setBuka(!buka)} aria-expanded={buka} className={cx("flex items-center gap-1 whitespace-nowrap rounded-full px-4 py-2 text-[14px] font-medium transition", aktif ? "bg-nav-aktif text-on-nav-aktif" : "text-stone-600 hover:bg-panel-2 hover:text-stone-900")}>
+        Lainnya<ChevronDown size={15} className={cx("transition", buka && "rotate-180")} />
+      </button>
+      <Melayang buka={buka} tutup={() => setBuka(false)} className="left-1/2 top-[calc(100%+10px)] w-52 -translate-x-1/2">
+        {items.map((n) => (
+          <Link key={n.href} href={n.href} onClick={() => setBuka(false)} className={cx(itemMenu, aktifDi(path, n.href) && "bg-panel-2 text-stone-900")}><n.icon size={18} />{n.label}</Link>
+        ))}
+      </Melayang>
+    </div>
+  );
+}
+
+/** Lembar "Lainnya" untuk menu bawah di HP. */
+function LembarLainnya({ items, buka, tutup }: { items: Nav[]; buka: boolean; tutup: () => void }) {
+  if (!buka) return null;
+  return (
+    <div className="fixed inset-0 z-40 lg:hidden">
+      <button type="button" aria-label="Tutup" className="absolute inset-0 bg-black/40" onClick={tutup} />
+      <div className="absolute inset-x-3 bottom-[calc(88px+env(safe-area-inset-bottom))] rounded-[24px] border border-line bg-panel p-2 shadow-xl animate-[naik_.15s_ease-out]">
+        {items.map((n) => (
+          <Link key={n.href} href={n.href} onClick={tutup} className={cx(itemMenu, "py-3 text-[15px]")}><n.icon size={19} />{n.label}</Link>
+        ))}
+      </div>
     </div>
   );
 }
@@ -212,6 +240,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const setToast = useStore((s) => s.setToast);
   const antre = useStore((s) => s.catatan.filter((c) => c.status === "antre_offline").length);
   const { tema, ganti } = useTema();
+  const [lembar, setLembar] = useState(false);
 
   useEffect(() => {
     if (!toast) return;
@@ -223,68 +252,86 @@ export function Shell({ children }: { children: ReactNode }) {
     return <div className="min-h-dvh grid place-items-center text-stone-400 text-sm">Memuat TernaQin…</div>;
 
   const toastEl = toast && (
-    <div className="fixed bottom-28 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-full bg-nav-aktif px-4 py-2.5 text-center text-sm font-medium text-on-nav-aktif shadow-lg animate-[naik_.2s_ease-out] md:bottom-8">{toast}</div>
+    <div className="fixed bottom-28 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-full bg-nav-aktif px-4 py-2.5 text-center text-sm font-medium text-on-nav-aktif shadow-lg animate-[naik_.2s_ease-out] lg:bottom-8">{toast}</div>
   );
 
   if (halamanAuth(path)) return <>{children}{toastEl}</>;
 
-  const nav = navUntuk(me, ws?.jenis);
-  const adaNav = !!me && nav.length > 0;
+  const peta = petaMenu(me, ws?.jenis);
+  const adaNav = !!me && peta.atas.length > 0;
+  // Satu tujuan saja tidak perlu tab di atas.
+  const navAtas = adaNav && peta.atas.length + peta.lainnya.length > 1;
   const isPublik = PUBLIK.includes(path) || path.startsWith("/q/");
   const unread = me ? notif.filter((n) => !n.dibaca && (n.untuk === me.id || n.untuk === me.usahaId)).length : 0;
-  const { utama } = menuSamping(me, ws?.jenis);
-  const portal = me ? portalUntuk(me, ws?.jenis) : undefined;
   const lebarMaks = "max-w-[1320px]";
+  const bawahKiri = peta.bawah.slice(0, Math.ceil(peta.bawah.length / 2));
+  const bawahKanan = peta.bawah.slice(Math.ceil(peta.bawah.length / 2));
+  const lainnyaHp = [...peta.lainnya, ...(peta.aksi?.label === "Pindai" || peta.bawah.some((n) => n.href === "/pindai") ? [] : [N.pindai])];
+
+  const itemBawah = (n: Nav) => {
+    const aktif = aktifDi(path, n.href);
+    return (
+      <Link key={n.href + n.label} href={n.href} className={cx("flex min-w-0 flex-1 flex-col items-center gap-1 py-1.5 text-[11px] font-medium transition", aktif ? "text-stone-900" : "text-stone-500")}>
+        <span className={cx("grid h-8 w-12 place-items-center rounded-full transition", aktif && "bg-nav-aktif text-on-nav-aktif")}><n.icon size={19} strokeWidth={aktif ? 2.2 : 1.8} /></span>
+        <span className="max-w-full truncate">{n.label}</span>
+      </Link>
+    );
+  };
 
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 bg-body/80 backdrop-blur-xl">
-        <div className={cx("mx-auto flex flex-wrap items-center gap-2 px-3 py-2.5 md:gap-2.5 md:px-6 md:py-3 lg:flex-nowrap lg:px-8", lebarMaks)}>
-          <Link href={me ? berandaUntuk(me, ws?.jenis) : "/"} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full border border-line bg-panel py-1 pl-1 pr-4 md:h-11 md:flex-none lg:max-w-[260px] xl:max-w-[300px]" aria-label="Beranda">
-            <Logo size={34} />
-            <span className="min-w-0">
-              <span className="block truncate text-[13px] font-semibold leading-tight text-stone-900">{ws?.nama ?? "TernaQin"}</span>
-              <span className="block truncate text-[11px] leading-tight text-stone-500">{me ? (portal ? `Dashboard ${portal.judul}` : me.peran) : "Belum masuk"}</span>
-            </span>
+        <div className={cx("mx-auto flex items-center gap-2 px-3 py-2.5 md:gap-3 md:px-6 md:py-3 lg:px-8", lebarMaks)}>
+          <Link href={me ? berandaUntuk(me, ws?.jenis) : "/"} className="flex min-w-0 flex-1 items-center gap-2.5 md:flex-none" aria-label="Beranda">
+            <Logo size={36} />
+            <span className="truncate text-[15px] font-semibold tracking-[-0.01em] text-stone-900 lg:max-w-[220px]">{ws?.nama ?? "TernaQin"}</span>
           </Link>
 
-          {adaNav && (
-            <nav aria-label="Menu utama" className="order-last hidden w-full md:block lg:order-none lg:w-auto lg:min-w-0 lg:flex-1 lg:flex lg:justify-center">
-              <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-full border border-line bg-panel p-1">
-                {utama.map((n) => {
+          {navAtas && (
+            <nav aria-label="Menu utama" className="hidden min-w-0 flex-1 justify-center lg:flex">
+              <div className="flex items-center gap-0.5 rounded-full border border-line bg-panel p-1">
+                {peta.atas.map((n) => {
                   const aktif = aktifDi(path, n.href);
                   return (
-                    <Link key={n.href} href={n.href} className={cx("shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-[14px] font-medium transition xl:px-5", aktif ? "bg-nav-aktif text-on-nav-aktif" : "text-stone-600 hover:bg-panel-2 hover:text-stone-900")}>
+                    <Link key={n.href + n.label} href={n.href} className={cx("whitespace-nowrap rounded-full px-4 py-2 text-[14px] font-medium transition", aktif ? "bg-nav-aktif text-on-nav-aktif" : "text-stone-600 hover:bg-panel-2 hover:text-stone-900")}>
                       {n.label}
                     </Link>
                   );
                 })}
+                {peta.lainnya.length > 0 && <MenuLainnya items={peta.lainnya} path={path} />}
               </div>
             </nav>
           )}
-          {!adaNav && <div className="hidden flex-1 md:block" />}
+          <div className={cx("hidden flex-1 md:block", navAtas && "lg:hidden")} />
 
-          <div className="flex shrink-0 items-center gap-1.5 md:ml-auto md:gap-2 lg:ml-0">
-            {ws?.jenis === "peternakan" && (
-              <button onClick={() => setOffline(!offline)} className={cx("flex h-10 items-center gap-1.5 rounded-full border px-3 text-[12px] font-semibold md:h-11 md:px-4", offline ? "border-amber-200 bg-amber-50 text-amber-800" : "border-line bg-panel text-stone-700")} title="Simulasi sinyal">
-                {offline ? <WifiOff size={15} /> : <Wifi size={15} className="text-tile-green" />}
-                <span className="hidden sm:inline">{offline ? `Offline${antre ? ` · ${antre}` : ""}` : "Online"}</span>
-                {offline && antre > 0 && <span className="sm:hidden">{antre}</span>}
-              </button>
+          <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
+            {me ? (
+              <>
+                <IkonBulat href="/notifikasi" label={unread ? `${unread} notifikasi baru` : "Notifikasi"}>
+                  <Bell size={18} />
+                  {unread > 0 && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-tile-orange ring-2 ring-panel" />}
+                </IkonBulat>
+                <MenuAkun me={me} ws={ws} />
+              </>
+            ) : (
+              <>
+                <IkonBulat onClick={ganti} label={tema === "gelap" ? "Pakai mode terang" : "Pakai mode gelap"}>{tema === "gelap" ? <Sun key="sun" size={18} className="ikon-tema" /> : <Moon key="moon" size={18} className="ikon-tema" />}</IkonBulat>
+                <Link href={`/masuk?lanjut=${encodeURIComponent(path)}`} className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-on-brand md:h-11"><LogIn size={16} />Masuk</Link>
+              </>
             )}
-            {me && <IkonBulat href="/pindai" label="Pindai QR" className="hidden sm:grid"><ScanLine size={18} /></IkonBulat>}
-            {me && (
-              <IkonBulat href="/notifikasi" label="Notifikasi">
-                <Bell size={18} />
-                {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-tile-orange px-1 text-[10px] font-bold text-white ring-2 ring-body">{unread}</span>}
-              </IkonBulat>
-            )}
-            <IkonBulat onClick={ganti} label={tema === "gelap" ? "Pakai mode terang" : "Pakai mode gelap"}>{tema === "gelap" ? <Sun key="sun" size={18} className="ikon-tema" /> : <Moon key="moon" size={18} className="ikon-tema" />}</IkonBulat>
-            {me ? <MenuAkun me={me} ws={ws} unread={unread} /> : <Link href={`/masuk?lanjut=${encodeURIComponent(path)}`} className="flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-on-brand md:h-11"><LogIn size={16} />Masuk</Link>}
           </div>
         </div>
+        {offline && ws?.jenis === "peternakan" && (
+          <div className="border-y border-amber-300/30 bg-amber-400/10">
+            <div className={cx("mx-auto flex items-center gap-2 px-3 py-2 text-[13px] text-amber-700 md:px-6 lg:px-8", lebarMaks)}>
+              <WifiOff size={15} className="shrink-0" />
+              <span className="min-w-0 flex-1 truncate">Tanpa sinyal{antre ? ` · ${antre} catatan menunggu dikirim` : " · catatan disimpan di HP"}</span>
+              <button type="button" onClick={() => setOffline(false)} className="flex shrink-0 items-center gap-1 rounded-full bg-amber-500 px-3 py-1 text-[12px] font-semibold text-white"><Wifi size={13} />Sambungkan</button>
+            </div>
+          </div>
+        )}
       </header>
-      <main className={cx("mx-auto w-full px-3 pt-2 md:px-6 md:pt-4 lg:px-8", lebarMaks, adaNav ? "pb-32 md:pb-14" : "pb-14")}>
+      <main className={cx("mx-auto w-full px-3 pt-3 md:px-6 md:pt-5 lg:px-8", lebarMaks, adaNav ? "pb-32 lg:pb-14" : "pb-14")}>
         {!me && !isPublik ? (
           <div className="py-16 text-center">
             <p className="text-stone-600 mb-4">Masuk dulu untuk membuka halaman ini.</p>
@@ -293,20 +340,27 @@ export function Shell({ children }: { children: ReactNode }) {
         ) : <div className={cx(!LEBAR.includes(path) && "mx-auto max-w-3xl")}>{children}</div>}
       </main>
       {adaNav && (
-        <nav aria-label="Menu bawah" className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 px-3 pb-[max(12px,env(safe-area-inset-bottom))] md:hidden">
-          <div className="flex gap-1 rounded-full border border-line bg-panel/90 p-1.5 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.45)] backdrop-blur-xl">
-            {nav.map((n) => {
-              const aktif = aktifDi(path, n.href);
-              const Icon = n.icon;
-              return (
-                <Link key={n.href} href={n.href} className={cx("flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-full py-2 text-[10.5px] font-medium transition", aktif ? "bg-nav-aktif text-on-nav-aktif" : "text-stone-500 hover:text-stone-900")}>
-                  <Icon size={19} strokeWidth={aktif ? 2.3 : 1.8} />
-                  <span className="max-w-full truncate px-0.5">{n.label}</span>
+        <>
+          <LembarLainnya items={lainnyaHp} buka={lembar} tutup={() => setLembar(false)} />
+          <nav aria-label="Menu bawah" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
+            <div className="mx-auto flex max-w-md items-end px-2 pb-1.5 pt-1">
+              {bawahKiri.map(itemBawah)}
+              {peta.aksi && (
+                <Link href={peta.aksi.href} aria-label={peta.aksi.label} className="flex min-w-0 flex-1 flex-col items-center gap-1 pb-1.5 text-[11px] font-semibold text-stone-900">
+                  <span className="-mt-5 grid h-14 w-14 place-items-center rounded-full bg-brand text-on-brand shadow-[0_10px_24px_-8px_rgba(22,163,74,0.7)] ring-4 ring-body"><peta.aksi.icon size={24} /></span>
+                  {peta.aksi.label}
                 </Link>
-              );
-            })}
-          </div>
-        </nav>
+              )}
+              {bawahKanan.map(itemBawah)}
+              {lainnyaHp.length > 0 && (
+                <button type="button" onClick={() => setLembar(!lembar)} className={cx("flex min-w-0 flex-1 flex-col items-center gap-1 py-1.5 text-[11px] font-medium", lembar ? "text-stone-900" : "text-stone-500")}>
+                  <span className={cx("grid h-8 w-12 place-items-center rounded-full", (lembar || lainnyaHp.some((n) => aktifDi(path, n.href))) && "bg-nav-aktif text-on-nav-aktif")}><Menu size={19} /></span>
+                  Lainnya
+                </button>
+              )}
+            </div>
+          </nav>
+        </>
       )}
       {toastEl}
     </div>

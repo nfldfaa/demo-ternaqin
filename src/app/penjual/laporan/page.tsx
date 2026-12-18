@@ -51,7 +51,7 @@ export default function LaporanPenjual() {
         <div className="space-y-2">{ulasan.map((u) => <Card key={u.id} className="!p-3"><div className="text-amber-500 text-sm">{"★".repeat(u.bintang)}</div><div className="text-sm">{u.teks}</div><div className="text-[11px] text-stone-500">Label {u.labelId}</div></Card>)}</div>
       </Section>
       <Sheet open={retur} onClose={() => setRetur(false)} title="Catat retur">
-        <p className="text-sm text-stone-600 mb-3">Daging dikembalikan pembeli. Berat kembali ke stok dan uang dikembalikan langsung oleh toko.</p>
+        <p className="text-sm text-stone-600 mb-3">Berat kembali ke stok, uang dikembalikan oleh toko.</p>
         <Field label="Bagian"><select className={inputCls} value={r.idx} onChange={(e) => setR({ ...r, idx: Number(e.target.value) })}>{stok.map((s, i) => <option key={i} value={i}>{s.bagian} · {s.labelId}</option>)}</select></Field>
         <Field label="Berat (kg)"><input type="number" className={inputCls} value={r.berat} onChange={(e) => setR({ ...r, berat: e.target.value })} /></Field>
         <Button full onClick={() => { const s = stok[r.idx]; if (!s) return; st.jual([{ labelId: s.labelId, bagian: s.bagian, berat: Number(r.berat), hargaKg: 140_000 }], "Retur tunai", true); setRetur(false); st.setToast("Retur tercatat, stok bertambah"); }}>Simpan retur</Button>

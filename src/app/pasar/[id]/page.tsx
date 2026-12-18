@@ -87,8 +87,8 @@ export default function DetailPasar() {
           <Row label="Total dibayar" value={<b>{rupiah(total)}</b>} />
           <Row label="Biaya layanan (ditanggung penjual)" value={rupiah(biayaLayanan(total))} />
         </Card>
-        {titipHari && <p className="text-xs text-stone-600 mb-3">Saat titip, 90% harga dilepas ke penjual di awal. Sisanya ditahan sebagai dana jaminan: tiap hari tanpa catatan pakan, 1/30 dana jaminan dikembalikan kepada Anda.</p>}
-        <SimNote>Pembayaran lewat Virtual Account DOKU. Dana ditahan sampai Anda memindai QR ternak di gerbang.</SimNote>
+        {titipHari && <p className="text-xs text-stone-600 mb-3">90% dibayar ke peternak di awal, 10% jadi jaminan. Hari tanpa catatan pakan, jaminan dikembalikan ke Anda.</p>}
+        <SimNote>Bayar lewat DOKU. Dana ditahan sampai ternak Anda terima.</SimNote>
         <div className="mt-4"><Button full onClick={lanjut} disabled={mode === "tawar" && !harga}>{mode === "beli" ? "Buat pesanan" : "Kirim tawaran"}</Button></div>
       </Sheet>
     </div>

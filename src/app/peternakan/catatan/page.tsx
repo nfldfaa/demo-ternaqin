@@ -67,7 +67,7 @@ function Isi() {
 
       {tab === "catat" && (
         <>
-          {st.offline && <div className="mb-3 flex items-center gap-2 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800"><WifiOff size={16} />Sedang offline. Catatan disimpan di HP dan dikirim otomatis saat ada sinyal. Waktu kegiatan tetap waktu asli.</div>}
+          {st.offline && <div className="mb-3 flex items-center gap-2 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800"><WifiOff size={16} />Tanpa sinyal. Catatan disimpan di HP dan terkirim saat online.</div>}
           <div className="mb-2 text-sm font-medium">1. Jenis kegiatan</div>
           <div className="mb-5 grid grid-cols-4 gap-2 sm:grid-cols-8">
             {JENIS.map((x) => (

@@ -70,7 +70,7 @@ export default function Daftar() {
       {nama === "jenis" && (
         <>
           <h1 className="text-[26px] font-semibold tracking-tight text-stone-900">Daftar TernaQin</h1>
-          <p className="mt-1 mb-5 text-sm text-stone-500">Pilih jenis akun. Untuk usaha, Anda jadi pemilik atau Admin dan bisa menambah tim setelah masuk.</p>
+          <p className="mt-1 mb-5 text-sm text-stone-500">Pilih jenis akun. Tim bisa ditambah setelah masuk.</p>
           <div className="space-y-2">
             {JENIS.map((j) => {
               const Icon = j.icon;

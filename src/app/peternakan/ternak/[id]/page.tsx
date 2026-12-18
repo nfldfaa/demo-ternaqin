@@ -96,7 +96,7 @@ export default function DetailTernak() {
       <Sheet open={potong} onClose={() => setPotong(false)} title="Kirim untuk jasa potong">
         <p className="text-sm text-stone-600 mb-3">Ternak tetap milik {t.pemilikNama}. RPH memotong, menerbitkan label induk, dan menyalurkan hasilnya sesuai permintaan pemilik.</p>
         <Card className="mb-3 !p-3"><div className="font-semibold text-sm">RPH Sentosa Semarang</div><div className="text-xs text-stone-500">Jl. Industri Raya, Semarang · Halal <Badge tone="hijau">Rekam jejak 95</Badge></div></Card>
-        <SimNote>Tarif jasa potong dibayar langsung ke RPH, di luar TernaQin.</SimNote>
+        <SimNote>Jasa potong dibayar langsung ke RPH.</SimNote>
         <div className="mt-4"><Button full onClick={() => { st.kirimJasaPotong(t.id, "u-rph"); setPotong(false); }}>Kirim ke RPH Sentosa</Button></div>
       </Sheet>
     </div>
