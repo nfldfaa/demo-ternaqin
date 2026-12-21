@@ -46,8 +46,9 @@ export default function ProsesRph() {
   const [a, b] = kisaran(t.jenis, t.ras);
   const hk = karkas && p.beratTerima ? Math.round((Number(karkas) / p.beratTerima) * 1000) / 10 : null;
   const luar = hk !== null && (hk < a || hk > b);
-  const pekerja = !boleh(me, ws?.jenis, "rph.label");
-  const bisaPeriksa = boleh(me, ws?.jenis, "rph.periksa");
+  const pekerja = !boleh(me, ws?.jenis, "label.issue");
+  const bisaPeriksa = boleh(me, ws?.jenis, "slaughter.antemortem");
+  const bisaPutusTahan = boleh(me, ws?.jenis, "slaughter.hold.decide");
   const asal = st.usaha.find((u) => u.id === t.pemilikId && u.jenis === "peternakan") ?? st.usaha.find((u) => u.id === st.catatan.find((c) => c.ternakId === t.id)?.usahaId);
   const bag = bagian ?? templat(t, p.beratTerima ?? t.bobot);
   const totalBag = Math.round(bag.reduce((x, y) => x + (Number(y.berat) || 0), 0) * 10) / 10;
@@ -83,7 +84,7 @@ export default function ProsesRph() {
                 <>
                   <div className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 mb-3"><AlertTriangle size={18} className="shrink-0" /><div>Berat di gerbang {p.beratTerima} kg, selisih <b>{p.selisihPersen}%</b> dari timbangan peternakan. Ternak ditahan, peternak dan Tim TernaQin diberi tahu.</div></div>
                   <p className="text-xs text-stone-600 mb-3">Bila dilanjutkan, label diberi tanda &quot;asal belum terverifikasi&quot;.</p>
-                  {bisaPeriksa ? <Button full variant="outline" onClick={() => st.lanjutSelisih(t.id)}>Pemilik memutuskan lanjut</Button> : <p className="text-xs text-stone-500">Keputusan lanjut diambil oleh Pemilik atau Manajer RPH.</p>}
+                  {bisaPutusTahan ? <Button full variant="outline" onClick={() => st.lanjutSelisih(t.id)}>Pemilik memutuskan lanjut</Button> : <p className="text-xs text-stone-500">Keputusan lanjut diambil oleh Pemilik atau Manajer RPH.</p>}
                 </>
               ) : (
                 <>

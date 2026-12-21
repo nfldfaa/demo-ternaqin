@@ -16,6 +16,8 @@ export interface Pengguna {
   usahaId?: string;
   lapis: Lapis;
   peran: string;
+  /** Tugas Karyawan Penjual Daging, dipisah koma. */
+  tugas?: string;
   aktif: boolean;
   /** Wajib ganti kata sandi sementara saat pertama masuk. */
   gantiSandi?: boolean;

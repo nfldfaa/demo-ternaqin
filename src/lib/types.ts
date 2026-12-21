@@ -1,5 +1,5 @@
 export type JenisUsaha = "peternakan" | "rph" | "penjual";
-export type Lapis = "pemilik" | "pengelola" | "pekerja" | "pembeli" | "tim";
+export type Lapis = "pemilik" | "pengelola" | "pekerja" | "dokter" | "pembeli" | "tim";
 
 export interface Usaha {
   id: string;

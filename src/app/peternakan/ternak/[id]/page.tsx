@@ -25,7 +25,7 @@ export default function DetailTernak() {
   if (!t) return <Empty>Ternak {id} tidak ditemukan.</Empty>;
 
   const catatan = st.catatan.filter((c) => c.ternakId === t.id).sort((a, b) => b.waktu - a.waktu);
-  const bolehKelola = boleh(me, ws?.jenis, "jual.tandai");
+  const bolehKelola = boleh(me, ws?.jenis, "trade.listing.manage");
   const pemilikLain = t.pemilikId !== t.pemegangId;
   const henti = t.masaHentiSampai && t.masaHentiSampai > Date.now();
   const pesanan = st.pesanan.find((p) => p.ternakId === t.id && !["batal"].includes(p.status));

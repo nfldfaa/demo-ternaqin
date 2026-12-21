@@ -34,7 +34,7 @@ import { api } from "./api";
 import { PAKAI_SERVER } from "./konfig";
 import { penyimpananIDB } from "./idb";
 import { cocokSandi, hashSandi, sandiSementara } from "./sandi";
-import { AKSI_IZIN, boleh, bolehKelolaAnggota } from "./rbac";
+import { AKSI_IZIN, boleh, bolehKelolaAnggota, tingkat } from "./rbac";
 
 /** Data yang dikirim server saat akun sungguhan masuk. */
 export interface MuatanAkun {
@@ -71,7 +71,7 @@ export interface State extends Data {
   muatUndangan: () => Promise<void>;
   lihatUndangan: (kode: string) => Promise<{ ok: true; info: InfoUndangan } | { ok: false; pesan: string }>;
   terimaUndangan: (kode: string, d: { nama: string; email: string; telepon: string; sandi: string }) => Promise<{ ok: true; persona: Persona; jenis?: string } | { ok: false; pesan: string }>;
-  ubahAnggota: (pid: string, patch: Partial<Pick<Persona, "peran" | "lapis" | "aktif">>) => void;
+  ubahAnggota: (pid: string, patch: Partial<Pick<Persona, "peran" | "lapis" | "aktif" | "tugas">>) => void;
   reset: () => void;
   setOffline: (v: boolean) => void;
   sinkron: () => void;
@@ -393,7 +393,8 @@ export const useStore = create<State>()(
           if (s().persona.some((x) => x.email.toLowerCase() === email)) return { ok: false, pesan: "Email ini sudah dipakai akun lain. Masuk dengan akun itu, atau pakai email lain." };
           const baru: Persona = {
             id: id("p"), nama: d.nama.trim(), peran: u.peran, lapis: u.lapis, usahaId: u.usahaId,
-            avatar: u.lapis === "pekerja" ? "👷🏽" : u.lapis === "pengelola" ? "🧑🏽‍💼" : "👤", email, sandi: await hashSandi(d.sandi),
+            avatar: u.lapis === "pekerja" ? "👷🏽" : u.lapis === "pengelola" ? "🧑🏽‍💼" : u.lapis === "dokter" ? "🧑🏽‍⚕️" : "👤", email, sandi: await hashSandi(d.sandi),
+            tugas: u.peran.startsWith("Karyawan ") ? u.peran.slice(9) : undefined,
             telepon: d.telepon.trim() || undefined, aktif: true, dibuat: Date.now(),
           };
           const now = Date.now();
@@ -433,7 +434,7 @@ export const useStore = create<State>()(
             ...t, id: tid, lahir: Date.now() - 365 * HARI, pemegangId: u, pemilikId: u, pemilikNama: usaha.nama,
             status: "aktif", tanggalTimbang: Date.now(), warna: "#a8a29e", dibuat: Date.now(),
             // Dokumen: pekerja lapangan boleh mendaftarkan ternak, hasilnya menunggu persetujuan.
-            ...(boleh(me(), usaha.jenis, "ternak.daftar") ? {} : { menungguSetuju: true }),
+            ...(tingkat(me(), usaha.jenis, "livestock.register") === "ajukan" ? { menungguSetuju: true } : {}),
           };
           set((st) => ({ ternak: [baru, ...st.ternak] }));
           get().catat([tid], "masuk", `Ternak didaftarkan, QR ${tid} dibuat`, undefined);
@@ -444,7 +445,7 @@ export const useStore = create<State>()(
           const p = me();
           if (!p) return 0;
           const now = Date.now();
-          const anggotaSetara = s().persona.filter((x) => x.usahaId === p.usahaId && x.id !== p.id && x.lapis !== "pekerja");
+          const anggotaSetara = s().persona.filter((x) => x.usahaId === p.usahaId && x.id !== p.id && (x.lapis === "pemilik" || x.lapis === "pengelola"));
           const baru: Catatan[] = ids.map((tid, i) => {
             const cid = id("C");
             const tr = s().ternak.find((x) => x.id === tid);
@@ -861,16 +862,20 @@ export const useStore = create<State>()(
         tambahAnggota: (d) => bolehKelolaAnggota(me(), jenisSaya(), (d as { lapis: string }).lapis),
         ubahAnggota: (pid, patch) => {
           const x = s().persona.find((y) => y.id === pid);
-          const lapisBaru = (patch as { lapis?: string }).lapis;
-          return !!x && x.id !== me()?.id && bolehKelolaAnggota(me(), jenisSaya(), x.lapis) && (!lapisBaru || bolehKelolaAnggota(me(), jenisSaya(), lapisBaru));
+          const ubah = patch as { lapis?: string; peran?: string; tugas?: string; aktif?: boolean };
+          if (!x || x.id === me()?.id) return false;
+          // Dokumen: mengubah peran dan tugas hanya Pemilik (member.role.change), menonaktifkan anggota hanya Pemilik (member.remove).
+          if ((ubah.lapis || ubah.peran || ubah.tugas !== undefined) && !boleh(me(), jenisSaya(), "member.role.change")) return false;
+          if (ubah.aktif !== undefined && !boleh(me(), jenisSaya(), "member.remove")) return false;
+          return x.lapis !== "pemilik";
         },
         aturUlangSandi: (pid) => {
           const x = s().persona.find((y) => y.id === pid);
-          return !!x && x.id !== me()?.id && bolehKelolaAnggota(me(), jenisSaya(), x.lapis);
+          return !!x && x.id !== me()?.id && bolehKelolaAnggota(me(), jenisSaya(), x.lapis, "member.device.revoke");
         },
         // Pekerja lapangan boleh menghitung ulang stok hanya bila bukan pencatat pemakaian sejak hitung ulang terakhir.
         hitungUlang: (bid) => {
-          if (boleh(me(), jenisSaya(), "stok.hitung")) return true;
+          if (tingkat(me(), jenisSaya(), "inventory.count") === "penuh") return true;
           const m = s().mutasi.filter((x) => x.barangId === bid).sort((a, b) => b.waktu - a.waktu);
           const batas = m.find((x) => x.jenis === "hitung_ulang")?.waktu ?? 0;
           return !m.some((x) => x.jenis === "pakai" && x.waktu > batas && x.oleh === me()?.id);

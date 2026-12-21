@@ -118,7 +118,7 @@ export async function cekAsal() {
 export function keluarkanPersona(p: Pengguna): Persona & { gantiSandi?: boolean } {
   return {
     id: p.id, nama: p.nama, peran: p.peran, lapis: p.lapis, usahaId: p.usahaId, avatar: p.avatar,
-    email: p.email, sandi: "", telepon: p.telepon, aktif: p.aktif, dibuat: p.dibuat, gantiSandi: p.gantiSandi,
+    email: p.email, sandi: "", telepon: p.telepon, tugas: p.tugas, aktif: p.aktif, dibuat: p.dibuat, gantiSandi: p.gantiSandi,
   };
 }
 

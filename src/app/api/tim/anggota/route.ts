@@ -5,7 +5,7 @@ import { pengurus } from "@/server/akses";
 import { aman, badan, Galat, ok } from "@/server/jawab";
 import { bacaSesi, buatHash, emailSah, keluarkanPersona, normalEmail, sandiSementara, teks } from "@/server/sesi";
 
-const LAPIS_TIM: Lapis[] = ["pemilik", "pengelola", "pekerja"];
+const LAPIS_TIM: Lapis[] = ["pemilik", "pengelola", "pekerja", "dokter"];
 const AVATAR: Record<string, string> = { pekerja: "👷🏽", pengelola: "🧑🏽‍💼", pemilik: "👤" };
 
 async function sayaId() {
@@ -54,13 +54,19 @@ export const PATCH = aman(async (req) => {
     const x = b.pengguna.find((y) => y.id === d.id);
     if (!saya || !x || !pengurus(saya, x.usahaId)) throw new Galat(403, "Anda tidak bisa mengubah anggota ini.");
     if (x.id === saya.id) throw new Galat(400, "Peran dan status akun sendiri tidak bisa diubah di sini.");
-    if (x.lapis !== "pekerja" && saya.lapis !== "pemilik" && saya.lapis !== "tim") throw new Galat(403, "Pengelola hanya bisa mengubah pekerja lapangan.");
+    if (x.lapis === "pemilik") throw new Galat(403, "Pemilik usaha tidak bisa diubah di sini.");
+    const pemilik = saya.lapis === "pemilik" || saya.lapis === "tim";
+    // Dokumen RBAC: ubah peran dan tugas (member.role.change) serta keluarkan anggota (member.remove) hanya Pemilik.
+    // Pengelola hanya boleh mengeluarkan perangkat pekerja lapangan (member.device.revoke), di sini berupa atur ulang kata sandi.
+    if (!pemilik && (d.lapis !== undefined || d.peran !== undefined || d.tugas !== undefined || d.aktif !== undefined)) throw new Galat(403, "Hanya Pemilik yang bisa mengubah peran atau menonaktifkan anggota.");
+    if (!pemilik && x.lapis !== "pekerja") throw new Galat(403, "Pengelola hanya bisa mengatur pekerja lapangan.");
     if (d.lapis !== undefined) {
-      const l = LAPIS_TIM.find((y) => y === d.lapis);
-      if (!l || (l !== "pekerja" && saya.lapis !== "pemilik" && saya.lapis !== "tim")) throw new Galat(400, "Peran tidak bisa dipilih.");
+      const l = LAPIS_TIM.find((y) => y === d.lapis && y !== "pemilik");
+      if (!l) throw new Galat(400, "Peran tidak bisa dipilih.");
       x.lapis = l;
     }
     if (d.peran !== undefined) x.peran = teks(d.peran, 40) || x.peran;
+    if (d.tugas !== undefined) x.tugas = teks(d.tugas, 60) || undefined;
     if (typeof d.aktif === "boolean" && d.aktif !== x.aktif) {
       x.aktif = d.aktif;
       x.versiSesi += 1;

@@ -53,20 +53,22 @@ export const PERSONA: Persona[] = [
   { id: "p-bayu", nama: "Mas Bayu", peran: "Manajer", lapis: "pengelola", usahaId: "u-tdb", avatar: "🧑🏽‍🍳", email: "bayu@barokah.id", sandi: SANDI_CONTOH },
   { id: "p-dewi", nama: "Dewi", peran: "Karyawan Pelayanan", tugas: "Pelayanan", lapis: "pekerja", usahaId: "u-tdb", avatar: "👩🏽", email: "dewi@barokah.id", sandi: SANDI_CONTOH },
   { id: "p-andi", nama: "Andi Pratama", peran: "Pembeli", lapis: "pembeli", avatar: "🙋🏽‍♂️", email: "andi@contoh.id", sandi: SANDI_CONTOH },
-  { id: "p-tim", nama: "Sinta", peran: "Tim TernaQin", lapis: "tim", avatar: "🛡️", email: "sinta@ternaqin.id", sandi: SANDI_CONTOH },
+  { id: "p-tim", nama: "Sinta", peran: "Admin panel", lapis: "tim", avatar: "🛡️", email: "sinta@ternaqin.id", sandi: SANDI_CONTOH },
 ];
 
 /** Peran yang bisa dipilih saat admin menambah anggota tim, per jenis usaha. */
-export const PERAN_TIM: Record<string, { peran: string; lapis: "pemilik" | "pengelola" | "pekerja"; ket: string }[]> = {
+export const PERAN_TIM: Record<string, { peran: string; lapis: "pemilik" | "pengelola" | "pekerja" | "dokter"; ket: string }[]> = {
   peternakan: [
     { peran: "Pemilik", lapis: "pemilik", ket: "Pemilik usaha: akses penuh, keuangan, kelola tim" },
     { peran: "Manajer Kandang", lapis: "pengelola", ket: "Setujui catatan, atur tugas, stok, dan penjualan" },
     { peran: "Anak Kandang", lapis: "pekerja", ket: "Catat pakan, timbang, kesehatan. Ternak baru menunggu persetujuan" },
+    { peran: "Dokter Hewan", lapis: "dokter", ket: "Usulan dokumen: kesehatan, obat, vaksin, dan peringatan wabah saja" },
   ],
   rph: [
     { peran: "Pemilik", lapis: "pemilik", ket: "Akses penuh, kelola semua anggota, rekening" },
     { peran: "Manajer RPH", lapis: "pengelola", ket: "Periksa sebelum potong, terbitkan label induk, beli ternak" },
-    { peran: "Juru Sembelih", lapis: "pekerja", ket: "Terima di gerbang, sembelih, dan timbang" },
+    { peran: "Juru Sembelih", lapis: "pekerja", ket: "Terima ternak, sembelih, dan catat potongan" },
+    { peran: "Dokter Hewan", lapis: "dokter", ket: "Usulan dokumen: periksa sebelum dan sesudah potong" },
   ],
   penjual: [
     { peran: "Pemilik", lapis: "pemilik", ket: "Akses penuh, kelola semua anggota, rekening" },

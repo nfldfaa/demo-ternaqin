@@ -33,7 +33,7 @@ export const PORTAL: Portal[] = [
     fitur: ["Setujui catatan anak kandang", "Bagi tugas harian", "Pantau stok pakan dan obat"],
     contoh: ["p-rina"],
     utama: true,
-    cocok: (p, j) => j === "peternakan" && p.lapis === "pengelola",
+    cocok: (p, j) => j === "peternakan" && (p.lapis === "pengelola" || p.lapis === "dokter"),
   },
   {
     id: "anak-kandang",

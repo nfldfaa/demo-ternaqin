@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Copy, Download, KeyRound, Mail, MessageCircle, QrCode, ShieldCheck, UserPlus, X } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { bolehKelolaAnggota } from "@/lib/rbac";
+import { TUGAS_KARYAWAN, boleh, bolehKelolaAnggota, tugasPersona } from "@/lib/rbac";
 import { PERAN_TIM } from "@/lib/seed";
 import { bacaTujuan, statusUndangan } from "@/lib/undangan";
 import { useMe } from "@/components/shell";
@@ -13,7 +13,7 @@ import { Badge, Button, Card, Field, Header, Section, Sheet, SimNote, inputCls }
 import type { Persona, Undangan } from "@/lib/types";
 import { cx, tgl } from "@/lib/util";
 
-const URUT = { pemilik: 0, pengelola: 1, pekerja: 2, pembeli: 3, tim: 4 } as const;
+const URUT = { pemilik: 0, pengelola: 1, dokter: 2, pekerja: 3, pembeli: 4, tim: 5 } as const;
 const STATUS = { aktif: ["Menunggu", "kuning"], dipakai: ["Diterima", "hijau"], kedaluwarsa: ["Lewat 7 hari", "abu"], dibatalkan: ["Dibatalkan", "abu"] } as const;
 
 export default function Tim() {
@@ -36,6 +36,11 @@ export default function Tim() {
   const kelola = (lapis: string) => bolehKelolaAnggota(me, ws.jenis, lapis);
   const pilihanKelola = pilihan.filter((r) => kelola(r.lapis));
   const bisaUndang = pilihanKelola.length > 0;
+  // Dokumen: ubah peran (member.role.change) dan keluarkan (member.remove) hanya Pemilik; Pengelola mengeluarkan perangkat pekerja saja.
+  const ubahPeran = boleh(me, ws.jenis, "member.role.change");
+  const keluarkan = boleh(me, ws.jenis, "member.remove");
+  const aturPerangkat = (lapis: string) => bolehKelolaAnggota(me, ws.jenis, lapis, "member.device.revoke");
+  const bisaBuka = (p: Persona) => p.id !== me.id && p.lapis !== "pemilik" && (ubahPeran || keluarkan || aturPerangkat(p.lapis));
   const anggota = st.persona.filter((p) => p.usahaId === ws.id).sort((a, b) => URUT[a.lapis] - URUT[b.lapis] || a.nama.localeCompare(b.nama));
   const daftarUndangan = st.undangan.filter((u) => u.usahaId === ws.id).sort((a, b) => b.dibuat - a.dibuat);
   const aktif = daftarUndangan.filter((u) => statusUndangan(u) === "aktif");
@@ -120,7 +125,7 @@ export default function Tim() {
       <Section title={`Anggota (${anggota.length})`}>
         <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
           {anggota.map((p) => (
-            <button key={p.id} disabled={!kelola(p.lapis) || p.id === me.id} onClick={() => setPilih(p)} className="flex w-full items-center gap-3 rounded-[var(--radius-container)] border border-line bg-panel p-3 text-left disabled:cursor-default">
+            <button key={p.id} disabled={!bisaBuka(p)} onClick={() => setPilih(p)} className="flex w-full items-center gap-3 rounded-[var(--radius-container)] border border-line bg-panel p-3 text-left disabled:cursor-default">
               <div className={cx("grid h-11 w-11 place-items-center rounded-full bg-panel-2 text-2xl", p.aktif === false && "opacity-40")}>{p.avatar}</div>
               <div className="flex-1 min-w-0">
                 <div className="font-semibold text-stone-900">{p.nama}{p.id === me.id && <span className="ml-1.5 text-xs font-normal text-stone-400">(Anda)</span>}</div>
@@ -206,17 +211,37 @@ export default function Tim() {
         {pilih && (
           <>
             <p className="mb-2 text-sm text-stone-500">{pilih.email}</p>
-            <Field label="Peran">
+            {ubahPeran && <Field label="Peran">
               <div className="flex flex-wrap gap-1.5">
-                {pilihanKelola.map((r) => (
-                  <button key={r.peran} onClick={() => { st.ubahAnggota(pilih.id, { peran: r.peran, lapis: r.lapis }); setPilih({ ...pilih, peran: r.peran, lapis: r.lapis }); }} className={cx("rounded-full border px-3 py-1.5 text-sm", pilih.peran === r.peran ? "border-emerald-500 bg-emerald-50 text-emerald-800" : "border-line bg-panel-2 text-stone-700")}>{r.peran}</button>
+                {pilihan.filter((r) => r.lapis !== "pemilik").map((r) => (
+                  <button key={r.peran} onClick={() => { const tugas = r.peran.startsWith("Karyawan ") ? r.peran.slice(9) : undefined; st.ubahAnggota(pilih.id, { peran: r.peran, lapis: r.lapis, tugas }); setPilih({ ...pilih, peran: r.peran, lapis: r.lapis, tugas }); }} className={cx("rounded-full border px-3 py-1.5 text-sm", pilih.peran === r.peran ? "border-emerald-500 bg-emerald-50 text-emerald-800" : "border-line bg-panel-2 text-stone-700")}>{r.peran}</button>
                 ))}
               </div>
-            </Field>
-            {pilih.aktif === false
+            </Field>}
+            {ubahPeran && ws.jenis === "penjual" && pilih.lapis === "pekerja" && (
+              <Field label="Tugas Karyawan" hint="Usulan dokumen: toko kecil boleh memberi satu Karyawan beberapa tugas. Izinnya gabungan semua tugas.">
+                <div className="flex flex-wrap gap-1.5">
+                  {TUGAS_KARYAWAN.map((t) => {
+                    const ada = tugasPersona(pilih);
+                    const on = ada.includes(t);
+                    return (
+                      <button key={t} onClick={() => {
+                        const baru = on ? ada.filter((x) => x !== t) : [...ada, t];
+                        if (!baru.length) return st.setToast("Karyawan perlu minimal satu tugas");
+                        const tugas = TUGAS_KARYAWAN.filter((x) => baru.includes(x)).join(", ");
+                        const peran = baru.length === 1 ? `Karyawan ${baru[0]}` : "Karyawan";
+                        st.ubahAnggota(pilih.id, { peran, tugas });
+                        setPilih({ ...pilih, peran, tugas });
+                      }} className={cx("rounded-full border px-3 py-1.5 text-sm", on ? "border-emerald-500 bg-emerald-50 text-emerald-800" : "border-line bg-panel-2 text-stone-700")}>{t}</button>
+                    );
+                  })}
+                </div>
+              </Field>
+            )}
+            {keluarkan && (pilih.aktif === false
               ? <Button full variant="secondary" onClick={() => { st.ubahAnggota(pilih.id, { aktif: true }); setPilih(null); }}>Aktifkan lagi</Button>
-              : <Button full variant="danger" onClick={() => { st.ubahAnggota(pilih.id, { aktif: false }); setPilih(null); }}>Nonaktifkan akun</Button>}
-            {pilih.aktif !== false && <Button full variant="outline" className="mt-2" disabled={proses} onClick={() => aturUlang(pilih)}>Atur ulang kata sandi</Button>}
+              : <Button full variant="danger" onClick={() => { st.ubahAnggota(pilih.id, { aktif: false }); setPilih(null); }}>Nonaktifkan akun</Button>)}
+            {pilih.aktif !== false && aturPerangkat(pilih.lapis) && <Button full variant="outline" className="mt-2" disabled={proses} onClick={() => aturUlang(pilih)}>Atur ulang kata sandi</Button>}
             <p className="mt-2 text-xs text-stone-500">Akun nonaktif tidak bisa masuk. Catatan yang sudah dibuat tetap tersimpan.</p>
           </>
         )}

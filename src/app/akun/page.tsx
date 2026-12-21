@@ -4,14 +4,14 @@ import { useRouter } from "next/navigation";
 import { ChevronRight, Download, KeyRound, LogOut, Mail, Phone, RotateCcw, Sparkles, Upload, Users } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useMe } from "@/components/shell";
-import { boleh } from "@/lib/rbac";
+import { boleh, bolehEkstra } from "@/lib/rbac";
 import { portalUntuk } from "@/lib/portal";
 import { Badge, Button, Card, Header, Row, Section, Sheet } from "@/components/ui";
 import { GantiSandi } from "@/components/akun-awan";
 import { PAKAI_SERVER } from "@/lib/konfig";
 import { buatSeed, type Data } from "@/lib/seed";
 
-const LAPIS: Record<string, string> = { pemilik: "Pemilik usaha", pengelola: "Pengelola", pekerja: "Pekerja lapangan", pembeli: "Akun pembeli", tim: "Tim TernaQin" };
+const LAPIS: Record<string, string> = { pemilik: "Pemilik usaha", pengelola: "Pengelola", pekerja: "Pekerja lapangan", dokter: "Dokter hewan usaha", pembeli: "Akun pembeli", tim: "Tim TernaQin" };
 const JENIS: Record<string, string> = { peternakan: "Peternakan", rph: "Rumah Potong Hewan", penjual: "Penjual daging" };
 
 export default function Akun() {
@@ -23,7 +23,7 @@ export default function Akun() {
   if (!me) return null;
   const contoh = st.mode === "contoh";
   const diBrowser = !PAKAI_SERVER || contoh;
-  const pengurus = me.lapis === "tim" || boleh(me, ws?.jenis, "data.cadangan");
+  const pengurus = bolehEkstra(me, "prototype.data.backup");
 
   // Cadangan berisi semua data di perangkat ini, termasuk hash kata sandi.
   const cadangkan = () => {
@@ -75,10 +75,10 @@ export default function Akun() {
           </Card>
         </Section>
       )}
-      {ws && boleh(me, ws.jenis, "tim.lihat") && (
+      {ws && boleh(me, ws.jenis, "member.view") && (
         <Card href="/akun/tim" className="mb-4 flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-full bg-panel-2 text-stone-700"><Users size={18} /></span>
-          <div className="flex-1"><div className="font-semibold text-stone-900">Tim usaha</div><div className="text-xs text-stone-500">{jumlahTim} anggota{boleh(me, ws.jenis, "anggota.kelola") ? " · tambah dan atur peran" : boleh(me, ws.jenis, "anggota.kelola.pekerja") ? " · atur pekerja lapangan" : ""}</div></div>
+          <div className="flex-1"><div className="font-semibold text-stone-900">Tim usaha</div><div className="text-xs text-stone-500">{jumlahTim} anggota{boleh(me, ws.jenis, "member.role.change") ? " · undang dan atur peran" : boleh(me, ws.jenis, "member.invite") ? " · undang pekerja lapangan" : ""}</div></div>
           <ChevronRight size={18} className="text-stone-400" />
         </Card>
       )}

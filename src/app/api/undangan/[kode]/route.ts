@@ -5,7 +5,7 @@ import { aman, badan, Galat, ok } from "@/server/jawab";
 import { buatHash, emailSah, keluarkanPersona, normalEmail, pasangSesi, syaratSandi, teks } from "@/server/sesi";
 
 type Ctx = { params: Promise<{ kode: string }> };
-const AVATAR: Record<string, string> = { pekerja: "👷🏽", pengelola: "🧑🏽‍💼", pemilik: "👤" };
+const AVATAR: Record<string, string> = { pekerja: "👷🏽", pengelola: "🧑🏽‍💼", pemilik: "👤", dokter: "🧑🏽‍⚕️" };
 
 function cari(b: Basis, kode: string) {
   const u = (b.undangan ?? []).find((x) => x.kode === kode.toUpperCase());
@@ -49,7 +49,7 @@ export const POST = aman(async (req: Request, ctx: Ctx) => {
     if (u.kedaluwarsa > now + MASA_UNDANGAN) throw new Galat(400, "Undangan tidak sah.");
     const p = {
       id: randomUUID(), email, ...kunci, nama, telepon: telepon || undefined, avatar: AVATAR[u.lapis] ?? "👤",
-      usahaId: u.usahaId, lapis: u.lapis, peran: u.peran, aktif: true, versiSesi: 1, dibuat: now,
+      usahaId: u.usahaId, lapis: u.lapis, peran: u.peran, tugas: u.peran.startsWith("Karyawan ") ? u.peran.slice(9) : undefined, aktif: true, versiSesi: 1, dibuat: now,
     };
     b.pengguna.push(p);
     u.dipakai = now;

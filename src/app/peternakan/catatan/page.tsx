@@ -28,7 +28,7 @@ function Isi() {
   const q = useSearchParams();
   const awal = q.get("ternak");
   // Dokumen: hanya Pemilik dan Pengelola yang menyetujui catatan.
-  const pekerja = !boleh(me, ws?.jenis, "catatan.setujui");
+  const pekerja = !boleh(me, ws?.jenis, "record.approve");
   const menunggu = st.catatan.filter((c) => c.usahaId === ws?.id && c.status === "menunggu");
   const [tab, setTab] = useState<"catat" | "setujui" | "riwayat">("catat");
   const [pilih, setPilih] = useState<string[]>(awal ? [awal] : []);

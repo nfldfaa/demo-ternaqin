@@ -24,9 +24,11 @@ export default function StokPenjual() {
   const hariIni = new Date(); hariIni.setHours(0, 0, 0, 0);
   const omzet = st.penjualan.filter((j) => j.usahaId === ws.id && j.waktu >= hariIni.getTime()).reduce((a, j) => a + j.total, 0);
   const totalKg = stok.reduce((a, r) => a + r.sisa, 0);
-  const bolehUang = boleh(me, ws.jenis, "keuangan.lihat");
-  const bolehKasir = boleh(me, ws.jenis, "kasir");
-  const bolehBuang = boleh(me, ws.jenis, "penjual.stok");
+  const bolehUang = boleh(me, ws.jenis, "sales.daily_report.view");
+  const bolehKasir = boleh(me, ws.jenis, "pos.sell");
+  const bolehStok = boleh(me, ws.jenis, "stock.view");
+  const bolehTerima = boleh(me, ws.jenis, "distribution.receive");
+  const bolehBuang = boleh(me, ws.jenis, "stock.expiry.handle");
   const omzetPeriode = st.penjualan.filter((j) => j.usahaId === ws.id).reduce((a, j) => a + j.total, 0);
   const data = deretPeriode(bolehUang ? omzetPeriode : totalKg, periode, 5, 0.6);
   const ubah = ((data[data.length - 1].nilai - data[0].nilai) / (data[0].nilai || 1)) * 100;
@@ -38,10 +40,19 @@ export default function StokPenjual() {
   const segeraN = stok.filter((r) => r.batasSimpan - Date.now() < 2 * 86400000).length;
   const aksi: AksiItem[] = [
     ...(bolehKasir ? [{ label: "Kasir", icon: ReceiptText, href: "/penjual/kasir", utama: true, diBawah: true }] : []),
-    { label: datang.length ? `Terima (${datang.length})` : "Terima kiriman", icon: PackageCheck, onClick: () => { if (datang[0]) { setTerima(datang[0]); setBerat(String(datang[0].berat)); } else st.setToast("Belum ada kiriman datang"); } },
+    ...(bolehTerima ? [{ label: datang.length ? `Terima (${datang.length})` : "Terima kiriman", icon: PackageCheck, onClick: () => { if (datang[0]) { setTerima(datang[0]); setBerat(String(datang[0].berat)); } else st.setToast("Belum ada kiriman datang"); } }] : []),
     { label: "Pindai label", icon: QrCode, href: "/pindai" },
     ...(bolehUang ? [{ label: "Laporan", icon: BarChart3, href: "/penjual/laporan" }] : []),
   ];
+
+  // Dokumen: Karyawan Pengiriman tidak melihat stok. Halaman Pengiriman (delivery.handover) belum ada di prototype.
+  if (!bolehStok)
+    return (
+      <div>
+        <KepalaBeranda nama={me?.nama} aksi={aksi} />
+        <Empty>Tugas Anda adalah pengiriman. Halaman Pengiriman untuk mencatat serah terima pesanan belum tersedia di prototype ini.</Empty>
+      </div>
+    );
 
   return (
     <div>

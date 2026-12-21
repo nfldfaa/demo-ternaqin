@@ -26,7 +26,7 @@ export default function Operasional() {
   return (
     <div>
       <Header title="Operasional" back={pekerja ? undefined : "/peternakan"} sub="Tugas harian, perawatan, dan biaya" />
-      {boleh(me, ws.jenis, "biaya.lihat") && <Tabs value={tab} onChange={setTab} items={[{ v: "tugas", label: "Tugas" }, { v: "biaya", label: "Biaya" }]} />}
+      {boleh(me, ws.jenis, "expense.summary.view") && <Tabs value={tab} onChange={setTab} items={[{ v: "tugas", label: "Tugas" }, { v: "biaya", label: "Biaya" }]} />}
 
       {tab === "tugas" && (
         <>
@@ -68,7 +68,7 @@ export default function Operasional() {
               ))}
             </div>
           </Card>
-          <Section title="Riwayat biaya" action={boleh(me, ws.jenis, "biaya.catat") ? <Button size="sm" onClick={() => setBiaya(true)}>Tambah</Button> : undefined}>
+          <Section title="Riwayat biaya" action={boleh(me, ws.jenis, "expense.create") ? <Button size="sm" onClick={() => setBiaya(true)}>Tambah</Button> : undefined}>
             <Card className="!p-0 divide-y divide-line">
               {daftarBiaya.map((x) => (
                 <div key={x.id} className="flex justify-between px-3 py-2 text-sm"><div><div className="font-medium">{x.keterangan}</div><div className="text-[11px] text-stone-500">{x.kategori} · {tgl(x.waktu)}</div></div><div className="font-semibold">{rupiah(x.jumlah)}</div></div>

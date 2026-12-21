@@ -18,6 +18,8 @@ export default function Inventaris() {
   const [exp, setExp] = useState("");
   if (!ws) return null;
   const barang = st.barang.filter((b) => b.usahaId === ws.id);
+  // Dokumen (inventory.view): pekerja lapangan memilih barang saat mencatat pemakaian tanpa melihat jumlah stok.
+  const lihatStok = boleh(me, ws.jenis, "inventory.view");
   const kategori = [...new Set(barang.map((b) => b.kategori))];
   const nama = (id: string) => st.persona.find((p) => p.id === id)?.nama ?? "Anggota";
 
@@ -32,7 +34,7 @@ export default function Inventaris() {
 
   return (
     <div>
-      <Header title="Inventaris" back="/peternakan" sub="Stok pakan, obat, vaksin, dan alat" />
+      <Header title="Inventaris" back="/peternakan" sub={lihatStok ? "Stok pakan, obat, vaksin, dan alat" : "Catat pemakaian pakan, obat, dan vaksin"} />
       {kategori.map((k) => (
         <Section key={k} title={k}>
           <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
@@ -43,22 +45,22 @@ export default function Inventaris() {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="font-semibold text-sm">{b.nama}</div>
-                      <div className="text-xs text-stone-500">Minimum {b.minimum} {b.satuan}</div>
+                      {lihatStok && <div className="text-xs text-stone-500">Minimum {b.minimum} {b.satuan}</div>}
                     </div>
-                    <div className="text-right">
+                    {lihatStok && <div className="text-right">
                       <div className={kurang ? "text-lg font-bold text-red-700" : "text-lg font-bold"}>{b.stok} <span className="text-xs font-normal text-stone-500">{b.satuan}</span></div>
                       {kurang && <Badge tone="merah">Di bawah minimum</Badge>}
-                    </div>
+                    </div>}
                   </div>
-                  {b.batch.length > 0 && (
+                  {lihatStok && b.batch.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1">
                       {b.batch.map((bt) => <Badge key={bt.kode} tone={bt.kedaluwarsa && bt.kedaluwarsa - Date.now() < 30 * 86400000 ? "kuning" : "abu"}>{bt.kode} · {bt.jumlah}{bt.kedaluwarsa ? ` · exp ${tgl(bt.kedaluwarsa)}` : ""}</Badge>)}
                     </div>
                   )}
                   <div className="mt-3 grid grid-cols-3 gap-1.5">
-                    {boleh(me, ws?.jenis, "barang.masuk") && <Button size="sm" variant="secondary" onClick={() => setAktif({ b, mode: "masuk" })}>Masuk</Button>}
+                    {boleh(me, ws?.jenis, "inventory.stock_in") && <Button size="sm" variant="secondary" onClick={() => setAktif({ b, mode: "masuk" })}>Masuk</Button>}
                     <Button size="sm" variant="outline" onClick={() => setAktif({ b, mode: "pakai" })}>Pakai</Button>
-                    <Button size="sm" variant="ghost" onClick={() => setAktif({ b, mode: "hitung" })} disabled={!boleh(me, ws?.jenis, ["stok.hitung", "stok.hitung.bersyarat"])}>Hitung ulang</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setAktif({ b, mode: "hitung" })} disabled={!boleh(me, ws?.jenis, "inventory.count")}>Hitung ulang</Button>
                   </div>
                 </Card>
               );
@@ -67,7 +69,7 @@ export default function Inventaris() {
         </Section>
       ))}
 
-      <Section title="Mutasi terakhir">
+      {lihatStok && <Section title="Mutasi terakhir">
         <Card className="!p-0 divide-y divide-line">
           {st.mutasi.filter((m) => barang.some((b) => b.id === m.barangId)).slice(0, 8).map((m) => {
             const b = barang.find((x) => x.id === m.barangId)!;
@@ -79,10 +81,10 @@ export default function Inventaris() {
             );
           })}
         </Card>
-      </Section>
+      </Section>}
 
       <Sheet open={!!aktif} onClose={() => setAktif(null)} title={aktif ? `${aktif.mode === "masuk" ? "Barang masuk" : aktif.mode === "pakai" ? "Pemakaian" : "Hitung ulang"}: ${aktif.b.nama}` : ""}>
-        <Field label={aktif?.mode === "hitung" ? `Jumlah hasil hitung fisik (${aktif?.b.satuan})` : `Jumlah (${aktif?.b.satuan})`} hint={aktif?.mode === "pakai" ? "Batch yang paling dekat kedaluwarsa dipakai lebih dulu." : aktif?.mode === "hitung" ? `Catatan sistem: ${aktif?.b.stok} ${aktif?.b.satuan}` : undefined}>
+        <Field label={aktif?.mode === "hitung" ? `Jumlah hasil hitung fisik (${aktif?.b.satuan})` : `Jumlah (${aktif?.b.satuan})`} hint={aktif?.mode === "pakai" ? "Batch yang paling dekat kedaluwarsa dipakai lebih dulu." : aktif?.mode === "hitung" ? "Hitung fisik tanpa melihat angka di sistem. Selisihnya dicatat otomatis." : undefined}>
           <input type="number" inputMode="decimal" className={inputCls} value={jumlah} onChange={(e) => setJumlah(e.target.value)} />
         </Field>
         {aktif?.mode === "masuk" && (

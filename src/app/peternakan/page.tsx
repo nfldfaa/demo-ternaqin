@@ -22,8 +22,8 @@ export default function BerandaPeternakan() {
   const now = Date.now();
   const hariIni = new Date(); hariIni.setHours(0, 0, 0, 0);
   const pekerja = me.lapis === "pekerja";
-  const lihatUang = boleh(me, ws.jenis, "keuangan.lihat");
-  const bisaUndang = boleh(me, ws.jenis, ["anggota.kelola", "anggota.kelola.pekerja"]);
+  const lihatUang = boleh(me, ws.jenis, ["expense.summary.view", "balance.view"]);
+  const bisaUndang = boleh(me, ws.jenis, "member.invite");
 
   const ternak = st.ternak.filter((t) => t.pemegangId === ws.id && !["dipotong", "di_luar"].includes(t.status));
   const aktif = ternak.filter((t) => ["aktif", "siap_jual", "titipan", "dalam_proses"].includes(t.status));
