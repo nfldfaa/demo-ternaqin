@@ -233,7 +233,6 @@ function LembarLainnya({ items, buka, tutup }: { items: Nav[]; buka: boolean; tu
 export function Shell({ children }: { children: ReactNode }) {
   const terhidrasi = useHydrated();
   const siap = useStore((s) => s.siap);
-  const mode = useStore((s) => s.mode);
   const boot = useBootAwan(terhidrasi);
   const hydrated = terhidrasi && siap;
   const path = usePathname();
@@ -261,7 +260,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="fixed bottom-28 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-full bg-nav-aktif px-4 py-2.5 text-center text-sm font-medium text-on-nav-aktif shadow-lg animate-[naik_.2s_ease-out] lg:bottom-8">{toast}</div>
   );
 
-  if (mode === "akun" && (me as { gantiSandi?: boolean } | undefined)?.gantiSandi) return <><GantiSandi />{toastEl}</>;
+  if (me?.gantiSandi) return <><GantiSandi />{toastEl}</>;
   if (halamanAuth(path)) return <>{children}{toastEl}</>;
 
   const peta = petaMenu(me, ws?.jenis);

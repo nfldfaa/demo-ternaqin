@@ -6,6 +6,8 @@ import { ArrowLeft, ArrowRight, Beef, Check, ShoppingBasket, Store, Warehouse } 
 import { useStore, type DataDaftar } from "@/lib/store";
 import { api } from "@/lib/api";
 import { muatAkun } from "@/lib/awan";
+import { PAKAI_SERVER } from "@/lib/konfig";
+import { hashSandi } from "@/lib/sandi";
 import { berandaUntuk } from "@/components/shell";
 import type { Persona } from "@/lib/types";
 import { BingkaiAuth, Galat } from "@/components/auth";
@@ -50,6 +52,17 @@ export default function Daftar() {
       if (d.sandi !== ulang) return setGalat("Ulangi kata sandi dengan isi yang sama.");
       if (!setuju) return setGalat("Centang persetujuan syarat dan kebijakan privasi dulu.");
       setProses(true);
+      if (!PAKAI_SERVER) {
+        const st = useStore.getState();
+        const r = st.daftar({ ...d, sandi: await hashSandi(d.sandi) });
+        setProses(false);
+        if (!r.ok) return setGalat(r.pesan);
+        const p = useStore.getState().persona.find((x) => x.email === r.email)!;
+        st.setPersona(p.id);
+        setToast(`Selamat datang, ${p.nama}`);
+        router.push(berandaUntuk(p, d.jenis === "pembeli" ? undefined : d.jenis));
+        return;
+      }
       try {
         const r = await api<{ persona: Persona }>("/api/auth/daftar", { isi: d });
         await muatAkun();

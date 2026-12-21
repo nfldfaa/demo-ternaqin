@@ -1,7 +1,7 @@
 "use client";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { buatSeed, SANDI_CONTOH, type Data } from "./seed";
+import { buatSeed, type Data } from "./seed";
 import type { Bagian, Catatan, JenisCatatan, JenisUsaha, Lapis, Persona, Pesanan, ProsesRph, Ternak, Usaha } from "./types";
 
 export interface DataDaftar {
@@ -19,6 +19,8 @@ export interface DataDaftar {
 import { HARI, biayaLayanan, hashHex, kisaran, sidik, tx } from "./util";
 import { kodeAcak } from "./koleksi";
 import { api } from "./api";
+import { penyimpananIDB } from "./idb";
+import { cocokSandi, hashSandi, sandiSementara } from "./sandi";
 
 /** Data yang dikirim server saat akun sungguhan masuk. */
 export interface MuatanAkun {
@@ -41,7 +43,9 @@ export interface State extends Data {
   toast: string | null;
   setToast: (t: string | null) => void;
   setPersona: (id: string | null) => void;
-  masuk: (email: string, sandi: string) => { ok: true; persona: Persona } | { ok: false; pesan: string };
+  masuk: (email: string, sandi: string) => Promise<{ ok: true; persona: Persona } | { ok: false; pesan: string }>;
+  gantiSandiSaya: (lama: string, baru: string) => Promise<{ ok: true } | { ok: false; pesan: string }>;
+  pulihkan: (d: Partial<Data>) => void;
   keluar: () => void;
   /** Pemilik dengan beberapa usaha dalam satu grup berpindah ruang kerja. */
   pindahUsaha: (usahaId: string) => void;
@@ -156,14 +160,32 @@ export const useStore = create<State>()(
         toast: null,
         setToast: (t) => set({ toast: t }),
         setPersona: (pid) => set({ personaId: pid }),
-        masuk: (email, sandi) => {
+        masuk: async (email, sandi) => {
           const e = email.trim().toLowerCase();
           const p = s().persona.find((x) => x.email.toLowerCase() === e);
-          if (!p) return { ok: false, pesan: "Email ini belum terdaftar. Periksa lagi atau daftar dulu." };
-          if (p.sandi !== sandi) return { ok: false, pesan: "Kata sandi salah." };
+          if (!p || !(await cocokSandi(sandi, p.sandi))) return { ok: false, pesan: "Email atau kata sandi salah." };
           if (p.aktif === false) return { ok: false, pesan: "Akun ini dinonaktifkan oleh admin usaha." };
           set({ personaId: p.id, toast: `Selamat datang, ${p.nama}` });
           return { ok: true, persona: p };
+        },
+        gantiSandiSaya: async (lama, baru) => {
+          const p = me();
+          if (!p) return { ok: false, pesan: "Silakan masuk dulu." };
+          if (!(await cocokSandi(lama, p.sandi))) return { ok: false, pesan: p.gantiSandi ? "Kata sandi sementara salah." : "Kata sandi lama salah." };
+          const hash = await hashSandi(baru);
+          set((st) => ({ persona: st.persona.map((x) => (x.id === p.id ? { ...x, sandi: hash, gantiSandi: false } : x)) }));
+          return { ok: true };
+        },
+        pulihkan: (d) => {
+          const seed = buatSeed();
+          const baru: Partial<Data> = {};
+          for (const k of Object.keys(seed) as (keyof Data)[]) {
+            const nilai = d[k];
+            if (k === "poin") baru.poin = nilai && typeof nilai === "object" && !Array.isArray(nilai) ? (nilai as Record<string, number>) : {};
+            else if (k === "seq") baru.seq = typeof nilai === "number" ? nilai : 0;
+            else (baru as Record<string, unknown>)[k] = Array.isArray(nilai) ? nilai : [];
+          }
+          set({ ...(baru as Data), mode: "contoh", siap: true, personaId: null, offline: false, toast: "Data dipulihkan dari cadangan. Silakan masuk lagi" });
         },
         keluar: () => {
           if (s().mode === "akun") {
@@ -217,10 +239,11 @@ export const useStore = create<State>()(
           if (!p?.usahaId) return { ok: false, pesan: "Hanya akun usaha yang bisa menambah anggota." };
           const e = d.email.trim().toLowerCase();
           if (s().persona.some((x) => x.email.toLowerCase() === e)) return { ok: false, pesan: "Email ini sudah dipakai akun lain." };
-          const sandi = `tq${Math.floor(100000 + Math.random() * 900000)}`;
+          const sandi = sandiSementara();
           const baru: Persona = {
             id: id("p"), nama: d.nama.trim(), peran: d.peran, lapis: d.lapis, usahaId: p.usahaId,
-            avatar: d.lapis === "pekerja" ? "👷🏽" : d.lapis === "pengelola" ? "🧑🏽‍💼" : "👤", email: e, sandi, telepon: d.telepon?.trim(), aktif: true, dibuat: Date.now(),
+            avatar: d.lapis === "pekerja" ? "👷🏽" : d.lapis === "pengelola" ? "🧑🏽‍💼" : "👤", email: e, sandi: await hashSandi(sandi), gantiSandi: true,
+            telepon: d.telepon?.trim(), aktif: true, dibuat: Date.now(),
           };
           set((st) => ({ persona: [...st.persona, baru] }));
           toast(`${baru.nama} ditambahkan sebagai ${d.peran}`);
@@ -238,7 +261,12 @@ export const useStore = create<State>()(
             });
         },
         aturUlangSandi: async (pid) => {
-          if (s().mode !== "akun") return { ok: true, sandi: SANDI_CONTOH };
+          if (s().mode !== "akun") {
+            const sandi = sandiSementara();
+            const hash = await hashSandi(sandi);
+            set((st) => ({ persona: st.persona.map((x) => (x.id === pid ? { ...x, sandi: hash, gantiSandi: true } : x)) }));
+            return { ok: true, sandi };
+          }
           try {
             const r = await api<{ sandi: string }>("/api/tim/anggota", { metode: "PATCH", isi: { id: pid, resetSandi: true } });
             return { ok: true, sandi: r.sandi };
@@ -246,7 +274,7 @@ export const useStore = create<State>()(
             return { ok: false, pesan: (e as Error).message };
           }
         },
-        reset: () => set({ ...buatSeed(), mode: "contoh", siap: true, personaId: null, offline: false, toast: "Data contoh dikembalikan ke awal" }),
+        reset: () => set({ ...buatSeed(), mode: "contoh", siap: true, personaId: null, offline: false, toast: "Data dikembalikan ke awal" }),
         setOffline: (v) => {
           set({ offline: v });
           if (!v) get().sinkron();
@@ -719,8 +747,8 @@ export const useStore = create<State>()(
     },
     {
       name: "ternaqin-prototype-v5",
-      storage: createJSONStorage(() => localStorage),
-      // Akun sungguhan selalu dimuat dari server, jadi browser hanya mengingat modenya.
+      storage: createJSONStorage(() => penyimpananIDB),
+      // Mode browser: semua data disimpan di IndexedDB. Mode server: data dimuat dari server, browser hanya mengingat modenya.
       partialize: (st) => {
         if (st.mode === "akun") return { mode: "akun" } as Partial<State>;
         const { toast: _t, siap: _s, ...rest } = st;

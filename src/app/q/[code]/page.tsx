@@ -6,6 +6,7 @@ import { BadgeCheck, Flag, MapPin, ShieldCheck, Star } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { muatQR } from "@/lib/awan";
 import { api } from "@/lib/api";
+import { PAKAI_SERVER } from "@/lib/konfig";
 import { useMe, Logo } from "@/components/shell";
 import { Badge, Button, Card, Field, Row, Section, Sheet, SimNote, inputCls } from "@/components/ui";
 import { FotoPalsu, TernakAvatar } from "@/components/bits";
@@ -67,7 +68,7 @@ export default function HalamanQR() {
 
   // Kode yang tidak ada di perangkat ini dicari di server TernaQin.
   useEffect(() => {
-    if (useStore.getState().ternak.some((t) => t.id === kode) || useStore.getState().label.some((l) => l.id === kode)) {
+    if (!PAKAI_SERVER || useStore.getState().ternak.some((t) => t.id === kode) || useStore.getState().label.some((l) => l.id === kode)) {
       setMemuat(false);
       return;
     }

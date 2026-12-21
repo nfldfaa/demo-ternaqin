@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import { muatAkun, mulaiSinkron } from "@/lib/awan";
 import { api } from "@/lib/api";
 import { buatSeed } from "@/lib/seed";
+import { PAKAI_SERVER } from "@/lib/konfig";
 import { Button, Field, inputCls } from "./ui";
 import { Galat } from "./auth";
 
@@ -14,8 +15,14 @@ export function useBootAwan(hydrated: boolean) {
   const [coba, setCoba] = useState(0);
   useEffect(() => {
     if (!hydrated) return;
-    mulaiSinkron();
     const st = useStore.getState();
+    if (!PAKAI_SERVER) {
+      // Mode browser: data sudah dimuat dari IndexedDB.
+      if (st.mode === "akun") useStore.setState({ ...buatSeed(), mode: "contoh", personaId: null });
+      useStore.getState().setSiap(true);
+      return;
+    }
+    mulaiSinkron();
     if (st.mode !== "akun") {
       st.setSiap(true);
       return;
@@ -61,6 +68,14 @@ export function GantiSandi({ wajib = true, selesai }: { wajib?: boolean; selesai
     if (baru.length < 8) return setGalat("Kata sandi baru minimal 8 karakter.");
     if (baru !== ulang) return setGalat("Ulangi kata sandi baru dengan isi yang sama.");
     setKirim(true);
+    if (!PAKAI_SERVER || useStore.getState().mode !== "akun") {
+      const r = await useStore.getState().gantiSandiSaya(lama, baru);
+      setKirim(false);
+      if (!r.ok) return setGalat(r.pesan);
+      useStore.getState().setToast("Kata sandi sudah diganti");
+      selesai?.();
+      return;
+    }
     try {
       await api("/api/auth/sandi", { isi: { lama, baru } });
       const st = useStore.getState();

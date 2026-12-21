@@ -103,9 +103,9 @@ export default function Beranda() {
 
         <div className="mt-10 flex flex-col items-center gap-3 border-t border-line pt-6 md:flex-row md:justify-between">
           <p className="text-center text-xs leading-relaxed text-stone-400 md:text-left">
-            Akun contoh menyimpan data di browser ini, akun yang Anda daftarkan tersimpan di server TernaQin. Pembayaran DOKU, e-KYC, WhatsApp, dan Polygon masih disimulasikan. <Link href="/segera" className="underline">Fitur setelah MVP</Link>
+            Data tersimpan di browser perangkat ini. Pembayaran DOKU, e-KYC, WhatsApp, dan Polygon masih disimulasikan. <Link href="/segera" className="underline">Fitur setelah MVP</Link>
           </p>
-          {mode === "contoh" && <Button variant="ghost" size="sm" onClick={() => { if (confirm("Kembalikan semua data contoh ke awal?")) reset(); }}><RotateCcw size={15} />Reset data contoh</Button>}
+          {mode === "contoh" && <Button variant="ghost" size="sm" onClick={() => { if (confirm("Kembalikan semua data ke data contoh awal? Akun yang Anda daftarkan juga akan terhapus.")) reset(); }}><RotateCcw size={15} />Reset data contoh</Button>}
         </div>
       </main>
     </div>

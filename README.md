@@ -26,32 +26,27 @@ Akun contoh (data di browser saja), semua dengan kata sandi `ternaqin123`:
 
 Pembeli: andi@contoh.id. Tim TernaQin: sinta@ternaqin.id.
 
-## Server dan data (tahap 1)
+## Penyimpanan data
 
-TernaQin menjalankan servernya sendiri di dalam aplikasi Next.js (folder `src/app/api` dan `src/server`), tanpa layanan pihak lain. Yang dipakai hanya Vercel dan GitHub.
+### Mode browser (bawaan, sekarang dipakai)
 
-- **Akun sungguhan**: daftar dan masuk lewat server. Kata sandi disimpan sebagai hash scrypt, sesi memakai kuki `httpOnly` bertanda tangan HMAC, akun dikunci 15 menit setelah 5 kali salah sandi, dan permintaan dari situs lain ditolak.
-- **Tim usaha**: pemilik atau manajer menambah anggota. Server membuat kata sandi sementara yang wajib diganti anggota saat pertama masuk. Pengurus bisa menonaktifkan anggota atau mengatur ulang kata sandinya.
-- **Aturan akses**: setiap baris data dihitung lingkupnya di server (usaha dan akun yang boleh melihat atau mengubah). Usaha lain tidak bisa melihat atau mengubah data usaha Anda. Tim TernaQin melihat semua.
-- **Halaman QR publik** (`/q/<kode>`) membaca dari server tanpa akun. Laporan dan ulasan tanpa akun juga diterima.
-- **Akun contoh** (kata sandi `ternaqin123`) tetap berjalan di browser saja, terpisah dari akun sungguhan.
-- **Penyimpanan**: Vercel Blob (privat) di production, berkas `.data/basis.json` saat pengembangan lokal. Semua akses lewat `src/server/basis.ts`, jadi nanti bisa diganti ke database tanpa mengubah aplikasi.
+Semua akun dan data disimpan di **IndexedDB** browser perangkat yang dipakai. Tidak ada server data dan tidak ada layanan pihak lain.
 
-### Menyalakan di Vercel
+- **Daftar dan masuk**: akun dibuat di perangkat ini. Kata sandi disimpan sebagai hash PBKDF2-SHA256 dengan garam acak, bukan teks asli.
+- **Tim usaha**: pemilik menambah anggota dengan kata sandi sementara yang wajib diganti saat pertama masuk, bisa menonaktifkan anggota atau mengatur ulang kata sandinya.
+- **Cadangan**: menu Akun > Data di perangkat ini untuk mengunduh cadangan (berkas JSON) dan memulihkannya. Berkas berisi semua data termasuk hash kata sandi, jadi simpan baik-baik.
+- **Akun contoh** (kata sandi `ternaqin123`) ada di data awal dan bisa dikembalikan lewat Reset.
+- Data lama dari localStorage otomatis dipindahkan ke IndexedDB saat pertama dibuka.
 
-1. Di dashboard Vercel, buka proyek ini, lalu **Storage > Create > Blob**. Pilih akses **Private** dan wilayah terdekat (Singapura bila tersedia), lalu sambungkan ke proyek. Vercel otomatis menambah `BLOB_READ_WRITE_TOKEN`.
-2. Opsional: tambah `TERNAQIN_ADMIN_EMAILS` (email dipisah koma). Email ini otomatis menjadi akun Tim TernaQin saat mendaftar.
-3. Opsional: tambah `SESSION_SECRET` (teks acak panjang). Bila kosong, server membuat kuncinya sendiri dan menyimpannya di penyimpanan.
-4. Deploy ulang.
+Batasnya: data hanya ada di satu browser di satu perangkat. Anggota tim di HP lain tidak melihat data yang sama, dan data hilang bila data browser dihapus tanpa cadangan.
 
-Sebelum langkah 1, akun contoh tetap jalan, tetapi daftar dan masuk akun sungguhan menampilkan pesan bahwa server belum tersambung ke penyimpanan.
+### Mode server (siap, belum dinyalakan)
 
-### Batas tahap 1
+Kode server sendiri tetap ada di `src/app/api` dan `src/server`: akun dengan sesi kuki bertanda tangan, aturan akses per usaha dan peran, sinkron antarperangkat, dan halaman QR publik dari server. Untuk menyalakan:
 
-- Penyimpanan berupa satu dokumen data dengan penulisan bergiliran (ETag). Cocok untuk uji coba dan pilot dengan sedikit usaha. Paket gratis Vercel membatasi jumlah operasi Blob per bulan, jadi untuk banyak pengguna perlu pindah ke database.
-- Belum ada verifikasi email dan lupa kata sandi lewat email, karena butuh layanan pengirim email.
-- Pembeli masih bisa mengubah status ternak yang sedang dijual saat membeli. Pemeriksaan transaksi pindah sepenuhnya ke server saat integrasi pembayaran.
-- Pembayaran DOKU, e-KYC, WhatsApp, dan Polygon masih disimulasikan.
+1. Buat Blob store **Private** di Vercel (Storage > Create > Blob) dan sambungkan ke proyek.
+2. Tambah Environment Variable `NEXT_PUBLIC_PENYIMPANAN=server`. Opsional: `TERNAQIN_ADMIN_EMAILS` dan `SESSION_SECRET`.
+3. Deploy ulang.
 
 ## Alur yang bisa dicoba
 

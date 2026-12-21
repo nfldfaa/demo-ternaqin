@@ -23,9 +23,11 @@ export interface Persona {
   usahaId?: string;
   tugas?: string;
   avatar: string;
-  /** Akun contoh prototype: email dan sandi disimpan di browser, bukan sistem masuk sungguhan. */
   email: string;
+  /** Hash PBKDF2 untuk akun yang didaftarkan di browser. Akun contoh bawaan memakai teks biasa. */
   sandi: string;
+  /** Kata sandi sementara dari admin usaha, wajib diganti saat pertama masuk. */
+  gantiSandi?: boolean;
   telepon?: string;
   aktif?: boolean;
   dibuat?: number;

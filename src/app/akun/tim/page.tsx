@@ -130,7 +130,7 @@ export default function Tim() {
             {pilih.aktif === false
               ? <Button full variant="secondary" onClick={() => { st.ubahAnggota(pilih.id, { aktif: true }); setPilih(null); }}>Aktifkan lagi</Button>
               : <Button full variant="danger" onClick={() => { st.ubahAnggota(pilih.id, { aktif: false }); setPilih(null); }}>Nonaktifkan akun</Button>}
-            {st.mode === "akun" && pilih.aktif !== false && <Button full variant="outline" className="mt-2" disabled={proses} onClick={() => aturUlang(pilih)}>Atur ulang kata sandi</Button>}
+            {pilih.aktif !== false && <Button full variant="outline" className="mt-2" disabled={proses} onClick={() => aturUlang(pilih)}>Atur ulang kata sandi</Button>}
             <p className="mt-2 text-xs text-stone-500">Akun nonaktif tidak bisa masuk. Catatan yang sudah dibuat tetap tersimpan.</p>
           </>
         )}

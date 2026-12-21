@@ -7,6 +7,7 @@ import { useStore } from "@/lib/store";
 import { PERSONA, SANDI_CONTOH, USAHA } from "@/lib/seed";
 import { api } from "@/lib/api";
 import { muatAkun } from "@/lib/awan";
+import { PAKAI_SERVER } from "@/lib/konfig";
 import type { Persona } from "@/lib/types";
 import { portalById, portalUntuk } from "@/lib/portal";
 import { berandaUntuk } from "@/components/shell";
@@ -55,7 +56,21 @@ export default function MasukPeran() {
     const em = email.trim().toLowerCase();
     if (!em || !sandi) return setGalat("Isi email dan kata sandi.");
 
-    // Akun contoh: data tersimpan di browser ini saja.
+    // Mode browser: semua akun ada di IndexedDB perangkat ini.
+    if (!PAKAI_SERVER) {
+      setProses(true);
+      const r = await st.masuk(em, sandi);
+      setProses(false);
+      if (!r.ok) return setGalat(r.pesan);
+      const jenis = useStore.getState().usaha.find((u) => u.id === r.persona.usahaId)?.jenis;
+      if (!portal.cocok(r.persona, jenis)) {
+        st.setPersona(null);
+        return setGalat(salahPortal(r.persona, jenis));
+      }
+      return router.push(tujuan(r.persona, jenis));
+    }
+
+    // Mode server, akun contoh: data tersimpan di browser ini saja.
     const contoh = PERSONA.find((p) => p.email.toLowerCase() === em);
     if (contoh) {
       const jenis = USAHA.find((u) => u.id === contoh.usahaId)?.jenis;
