@@ -1,6 +1,6 @@
 import type {
   Angkur, Barang, Biaya, Catatan, LabelInduk, Laporan, Mutasi, Notif, Penjualan, Penyaluran,
-  Peringatan, Persona, Pesanan, ProsesRph, Tawaran, Ternak, Tugas, Ulasan, Usaha, Kebersihan, Sengketa,
+  Peringatan, Persona, Pesanan, ProsesRph, Tawaran, Ternak, Tugas, Ulasan, Usaha, Kebersihan, Sengketa, Undangan,
 } from "./types";
 import { HARI, biayaLayanan, sidik, tx } from "./util";
 
@@ -26,6 +26,7 @@ export interface Data {
   sengketa: Sengketa[];
   angkur: Angkur[];
   kebersihan: Kebersihan[];
+  undangan: Undangan[];
   poin: Record<string, number>;
   seq: number;
 }
@@ -308,6 +309,7 @@ export function buatSeed(now = Date.now()): Data {
     usaha: USAHA, persona: PERSONA, ternak, catatan, barang, mutasi, tugas, biaya, tawaran, pesanan, proses, label,
     penyaluran, penjualan, laporan, ulasan, notif, peringatan, sengketa: [], angkur,
     kebersihan: [{ id: "KB-1", rphId: "u-rph", tanggal: lalu(1), suhu: 2, oleh: "p-wulan" }],
+    undangan: [],
     poin: { "p-andi": 120 }, seq: 100,
   };
 }

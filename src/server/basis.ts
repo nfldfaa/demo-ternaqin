@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
-import type { Lapis, Usaha } from "@/lib/types";
+import type { Lapis, Undangan, Usaha } from "@/lib/types";
 import { KOLEKSI, type Koleksi } from "@/lib/koleksi";
 
 /** Akun pengguna yang tersimpan di server. Kata sandi hanya disimpan sebagai hash scrypt. */
@@ -40,6 +40,8 @@ export interface Basis {
   rahasia?: string;
   pengguna: Pengguna[];
   usaha: Usaha[];
+  /** Undangan anggota tim. Kode hanya berlaku sekali dan selama 7 hari. */
+  undangan?: Undangan[];
   entitas: Record<Koleksi, Record<string, Baris>>;
 }
 

@@ -2,7 +2,19 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { buatSeed, type Data } from "./seed";
-import type { Bagian, Catatan, JenisCatatan, JenisUsaha, Lapis, Persona, Pesanan, ProsesRph, Ternak, Usaha } from "./types";
+import type { Bagian, Catatan, JenisCatatan, JenisUsaha, Lapis, Persona, Pesanan, ProsesRph, Ternak, Undangan, Usaha } from "./types";
+import { MASA_UNDANGAN, PESAN_STATUS, bacaTujuan, cocokTujuan, normalHp, samarkan, statusUndangan } from "./undangan";
+
+/** Data undangan yang aman ditampilkan di halaman publik. */
+export interface InfoUndangan {
+  usahaNama: string;
+  jenis: JenisUsaha;
+  peran: string;
+  pengundang: string;
+  jenisTujuan: "email" | "hp";
+  tujuanSamar: string;
+  kedaluwarsa: number;
+}
 
 export interface DataDaftar {
   jenis: JenisUsaha | "pembeli";
@@ -19,6 +31,7 @@ export interface DataDaftar {
 import { HARI, biayaLayanan, hashHex, kisaran, sidik, tx } from "./util";
 import { kodeAcak } from "./koleksi";
 import { api } from "./api";
+import { PAKAI_SERVER } from "./konfig";
 import { penyimpananIDB } from "./idb";
 import { cocokSandi, hashSandi, sandiSementara } from "./sandi";
 import { AKSI_IZIN, boleh, bolehKelolaAnggota } from "./rbac";
@@ -53,6 +66,11 @@ export interface State extends Data {
   daftar: (d: DataDaftar) => { ok: true; email: string } | { ok: false; pesan: string };
   tambahAnggota: (d: { nama: string; email: string; telepon?: string; peran: string; lapis: Lapis }) => Promise<{ ok: true; sandi: string } | { ok: false; pesan: string }>;
   aturUlangSandi: (pid: string) => Promise<{ ok: true; sandi: string } | { ok: false; pesan: string }>;
+  buatUndangan: (d: { peran: string; lapis: Lapis; tujuan: string }) => Promise<{ ok: true; undangan: Undangan } | { ok: false; pesan: string }>;
+  batalUndangan: (uid: string) => Promise<void>;
+  muatUndangan: () => Promise<void>;
+  lihatUndangan: (kode: string) => Promise<{ ok: true; info: InfoUndangan } | { ok: false; pesan: string }>;
+  terimaUndangan: (kode: string, d: { nama: string; email: string; telepon: string; sandi: string }) => Promise<{ ok: true; persona: Persona; jenis?: string } | { ok: false; pesan: string }>;
   ubahAnggota: (pid: string, patch: Partial<Pick<Persona, "peran" | "lapis" | "aktif">>) => void;
   reset: () => void;
   setOffline: (v: boolean) => void;
@@ -274,6 +292,119 @@ export const useStore = create<State>()(
           } catch (e) {
             return { ok: false, pesan: (e as Error).message };
           }
+        },
+        buatUndangan: async (d) => {
+          const p = me();
+          const jenis = s().usaha.find((u) => u.id === p?.usahaId)?.jenis;
+          if (!p?.usahaId || !bolehKelolaAnggota(p, jenis, d.lapis)) return { ok: false, pesan: "Peran Anda tidak bisa mengundang peran ini." };
+          const t = bacaTujuan(d.tujuan);
+          if (!t) return { ok: false, pesan: "Isi email atau nomor HP yang benar." };
+          if (s().mode === "akun") {
+            try {
+              const r = await api<{ undangan: Undangan }>("/api/tim/undangan", { isi: { peran: d.peran, lapis: d.lapis, tujuan: t.nilai } });
+              set((st) => ({ undangan: [r.undangan, ...st.undangan.filter((x) => x.id !== r.undangan.id)] }));
+              return { ok: true, undangan: r.undangan };
+            } catch (e) {
+              return { ok: false, pesan: (e as Error).message };
+            }
+          }
+          const sudah = s().persona.some((x) => x.usahaId === p.usahaId && (t.jenis === "email" ? x.email.toLowerCase() === t.nilai : !!x.telepon && normalHp(x.telepon) === t.nilai));
+          if (sudah) return { ok: false, pesan: "Orang ini sudah menjadi anggota usaha Anda." };
+          // Undangan lama yang masih aktif ke orang yang sama dibatalkan agar hanya satu link yang berlaku.
+          const now = Date.now();
+          let kode = kodeAcak(10);
+          while (s().undangan.some((x) => x.kode === kode)) kode = kodeAcak(10);
+          const u: Undangan = {
+            id: id("UD"), kode, usahaId: p.usahaId, peran: d.peran, lapis: d.lapis, tujuan: t.nilai, jenisTujuan: t.jenis,
+            dibuatOleh: p.id, dibuat: now, kedaluwarsa: now + MASA_UNDANGAN,
+          };
+          set((st) => ({
+            undangan: [u, ...st.undangan.map((x) => (x.usahaId === u.usahaId && x.tujuan === u.tujuan && statusUndangan(x, now) === "aktif" ? { ...x, dibatalkan: now } : x))],
+          }));
+          return { ok: true, undangan: u };
+        },
+        batalUndangan: async (uid) => {
+          const p = me();
+          const u = s().undangan.find((x) => x.id === uid);
+          const jenis = s().usaha.find((x) => x.id === p?.usahaId)?.jenis;
+          if (!u || u.usahaId !== p?.usahaId || !bolehKelolaAnggota(p, jenis, u.lapis)) {
+            toast("Peran Anda tidak punya izin untuk ini");
+            return;
+          }
+          if (s().mode === "akun") {
+            try {
+              await api("/api/tim/undangan", { metode: "DELETE", isi: { id: uid } });
+            } catch (e) {
+              toast((e as Error).message);
+              return;
+            }
+          }
+          set((st) => ({ undangan: st.undangan.map((x) => (x.id === uid ? { ...x, dibatalkan: Date.now() } : x)) }));
+          toast("Undangan dibatalkan. Link dan QR-nya tidak berlaku lagi");
+        },
+        muatUndangan: async () => {
+          if (s().mode !== "akun") return;
+          try {
+            const r = await api<{ undangan: Undangan[] }>("/api/tim/undangan");
+            set({ undangan: r.undangan });
+          } catch {
+            /* daftar undangan tetap seperti sebelumnya */
+          }
+        },
+        lihatUndangan: async (kode) => {
+          if (PAKAI_SERVER && s().mode === "akun") return { ok: false, pesan: "Keluar dulu dari akun Anda untuk menerima undangan ini." };
+          if (PAKAI_SERVER) {
+            try {
+              const r = await api<{ info: InfoUndangan }>(`/api/undangan/${encodeURIComponent(kode)}`);
+              return { ok: true, info: r.info };
+            } catch (e) {
+              return { ok: false, pesan: (e as Error).message };
+            }
+          }
+          const u = s().undangan.find((x) => x.kode === kode.toUpperCase());
+          if (!u) return { ok: false, pesan: "Undangan tidak ditemukan. Periksa lagi link atau QR-nya." };
+          const st = statusUndangan(u);
+          if (st !== "aktif") return { ok: false, pesan: PESAN_STATUS[st] };
+          const usaha = s().usaha.find((x) => x.id === u.usahaId);
+          if (!usaha) return { ok: false, pesan: "Usaha pengundang tidak ditemukan." };
+          return {
+            ok: true,
+            info: {
+              usahaNama: usaha.nama, jenis: usaha.jenis, peran: u.peran, pengundang: s().persona.find((x) => x.id === u.dibuatOleh)?.nama ?? "Pengurus usaha",
+              jenisTujuan: u.jenisTujuan, tujuanSamar: samarkan(u.jenisTujuan, u.tujuan), kedaluwarsa: u.kedaluwarsa,
+            },
+          };
+        },
+        terimaUndangan: async (kode, d) => {
+          const email = d.email.trim().toLowerCase();
+          if (PAKAI_SERVER) {
+            try {
+              const r = await api<{ persona: Persona; jenis?: string }>(`/api/undangan/${encodeURIComponent(kode)}`, { isi: { ...d, email } });
+              return { ok: true, persona: r.persona, jenis: r.jenis };
+            } catch (e) {
+              return { ok: false, pesan: (e as Error).message };
+            }
+          }
+          const u = s().undangan.find((x) => x.kode === kode.toUpperCase());
+          if (!u) return { ok: false, pesan: "Undangan tidak ditemukan." };
+          const st = statusUndangan(u);
+          if (st !== "aktif") return { ok: false, pesan: PESAN_STATUS[st] };
+          if (!cocokTujuan(u, email, d.telepon)) return { ok: false, pesan: u.jenisTujuan === "email" ? "Pakai email yang sama dengan yang diundang." : "Pakai nomor HP yang sama dengan yang diundang." };
+          if (s().persona.some((x) => x.email.toLowerCase() === email)) return { ok: false, pesan: "Email ini sudah dipakai akun lain. Masuk dengan akun itu, atau pakai email lain." };
+          const baru: Persona = {
+            id: id("p"), nama: d.nama.trim(), peran: u.peran, lapis: u.lapis, usahaId: u.usahaId,
+            avatar: u.lapis === "pekerja" ? "👷🏽" : u.lapis === "pengelola" ? "🧑🏽‍💼" : "👤", email, sandi: await hashSandi(d.sandi),
+            telepon: d.telepon.trim() || undefined, aktif: true, dibuat: Date.now(),
+          };
+          const now = Date.now();
+          set((st) => ({
+            persona: [...st.persona, baru],
+            undangan: st.undangan.map((x) => (x.id === u.id ? { ...x, dipakai: now, dipakaiOleh: baru.id } : x)),
+            personaId: baru.id,
+            toast: `Selamat datang, ${baru.nama}`,
+          }));
+          notif(u.dibuatOleh, `${baru.nama} menerima undangan sebagai ${u.peran}`, "/akun/tim");
+          return { ok: true, persona: baru, jenis: s().usaha.find((x) => x.id === u.usahaId)?.jenis };
         },
         reset: () => set({ ...buatSeed(), mode: "contoh", siap: true, personaId: null, offline: false, toast: "Data dikembalikan ke awal" }),
         setOffline: (v) => {

@@ -81,7 +81,7 @@ export function berandaUntuk(p: Persona | undefined, jenis?: string) {
 const PUBLIK = ["/", "/pindai", "/segera", "/daftar"];
 
 /** Halaman yang punya tata letak sendiri (beranda publik, masuk, daftar). */
-const halamanAuth = (path: string) => path === "/" || path === "/daftar" || path === "/masuk" || path.startsWith("/masuk/");
+const halamanAuth = (path: string) => path === "/" || path === "/daftar" || path === "/masuk" || path.startsWith("/masuk/") || path.startsWith("/undangan/");
 
 /** Halaman dashboard yang memakai lebar penuh di laptop. */
 const LEBAR = ["/peternakan", "/peternakan/ternak", "/peternakan/catatan", "/peternakan/inventaris", "/peternakan/operasional", "/peternakan/penjualan", "/rph", "/rph/label", "/penjual", "/penjual/kasir", "/penjual/laporan", "/pasar", "/pesanan", "/tim", "/akun/tim"];

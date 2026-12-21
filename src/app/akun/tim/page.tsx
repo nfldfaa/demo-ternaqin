@@ -1,34 +1,49 @@
 "use client";
-import { useState } from "react";
-import { Copy, KeyRound, MessageCircle, Plus, ShieldCheck } from "lucide-react";
-import { bolehKelolaAnggota } from "@/lib/rbac";
+import { useEffect, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
+import { Copy, Download, KeyRound, Mail, MessageCircle, QrCode, ShieldCheck, UserPlus, X } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { bolehKelolaAnggota } from "@/lib/rbac";
 import { PERAN_TIM } from "@/lib/seed";
+import { bacaTujuan, statusUndangan } from "@/lib/undangan";
 import { useMe } from "@/components/shell";
+import { useOrigin } from "@/components/bits";
 import { Galat } from "@/components/auth";
 import { Badge, Button, Card, Field, Header, Section, Sheet, SimNote, inputCls } from "@/components/ui";
-import type { Persona } from "@/lib/types";
-import { cx } from "@/lib/util";
+import type { Persona, Undangan } from "@/lib/types";
+import { cx, tgl } from "@/lib/util";
 
 const URUT = { pemilik: 0, pengelola: 1, pekerja: 2, pembeli: 3, tim: 4 } as const;
+const STATUS = { aktif: ["Menunggu", "kuning"], dipakai: ["Diterima", "hijau"], kedaluwarsa: ["Lewat 7 hari", "abu"], dibatalkan: ["Dibatalkan", "abu"] } as const;
 
 export default function Tim() {
   const st = useStore();
   const { me, ws } = useMe();
-  const [tambah, setTambah] = useState(false);
-  const [f, setF] = useState({ nama: "", email: "", telepon: "", peran: "" });
+  const origin = useOrigin();
+  const [undang, setUndang] = useState(false);
+  const [f, setF] = useState({ tujuan: "", peran: "" });
   const [galat, setGalat] = useState("");
+  const [tampil, setTampil] = useState<Undangan | null>(null);
   const [baru, setBaru] = useState<{ nama: string; email: string; sandi: string } | null>(null);
   const [pilih, setPilih] = useState<Persona | null>(null);
   const [proses, setProses] = useState(false);
+  const muatUndangan = st.muatUndangan;
+  useEffect(() => { muatUndangan(); }, [muatUndangan]);
   if (!me || !ws) return null;
 
   const pilihan = PERAN_TIM[ws.jenis] ?? [];
   // Dokumen: Pemilik mengelola semua anggota, Pengelola hanya pekerja lapangan.
   const kelola = (lapis: string) => bolehKelolaAnggota(me, ws.jenis, lapis);
   const pilihanKelola = pilihan.filter((r) => kelola(r.lapis));
-  const bisaTambah = pilihanKelola.length > 0;
+  const bisaUndang = pilihanKelola.length > 0;
   const anggota = st.persona.filter((p) => p.usahaId === ws.id).sort((a, b) => URUT[a.lapis] - URUT[b.lapis] || a.nama.localeCompare(b.nama));
+  const daftarUndangan = st.undangan.filter((u) => u.usahaId === ws.id).sort((a, b) => b.dibuat - a.dibuat);
+  const aktif = daftarUndangan.filter((u) => statusUndangan(u) === "aktif");
+  const riwayat = daftarUndangan.filter((u) => statusUndangan(u) !== "aktif").slice(0, 6);
+  const link = (u: Undangan) => `${origin}/undangan/${u.kode}`;
+  const pesan = (u: Undangan) => `Halo, Anda diundang bergabung ke ${ws.nama} di TernaQin sebagai ${u.peran}. Buka link ini untuk membuat akun (berlaku sampai ${tgl(u.kedaluwarsa)}, sekali pakai):\n${link(u)}`;
+  const waKe = (u: Undangan) => `https://wa.me/${u.jenisTujuan === "hp" ? "62" + u.tujuan.slice(1) : ""}?text=${encodeURIComponent(pesan(u))}`;
+  const surelKe = (u: Undangan) => `mailto:${u.jenisTujuan === "email" ? u.tujuan : ""}?subject=${encodeURIComponent(`Undangan bergabung ke ${ws.nama}`)}&body=${encodeURIComponent(pesan(u))}`;
 
   const aturUlang = async (p: Persona) => {
     setProses(true);
@@ -39,26 +54,56 @@ export default function Tim() {
     setBaru({ nama: p.nama, email: p.email, sandi: h.sandi });
   };
 
-  const simpan = async () => {
+  const buat = async () => {
     setGalat("");
     const r = pilihanKelola.find((x) => x.peran === f.peran);
-    if (!f.nama.trim()) return setGalat("Isi nama anggota.");
-    if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) return setGalat("Format email belum benar.");
-    if (!r) return setGalat("Pilih peran anggota.");
+    if (!bacaTujuan(f.tujuan)) return setGalat("Isi email atau nomor HP orang yang diundang.");
+    if (!r) return setGalat("Pilih peran.");
     setProses(true);
-    const h = await st.tambahAnggota({ nama: f.nama, email: f.email, telepon: f.telepon, peran: r.peran, lapis: r.lapis });
+    const h = await st.buatUndangan({ peran: r.peran, lapis: r.lapis, tujuan: f.tujuan });
     setProses(false);
     if (!h.ok) return setGalat(h.pesan);
-    setBaru({ nama: f.nama.trim(), email: f.email.trim().toLowerCase(), sandi: h.sandi });
-    setF({ nama: "", email: "", telepon: "", peran: "" });
-    setTambah(false);
+    setF({ tujuan: "", peran: "" });
+    setUndang(false);
+    setTampil(h.undangan);
+  };
+
+  const unduh = (u: Undangan) => {
+    const svg = document.querySelector("[data-qr-undangan] svg");
+    if (!svg) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" }));
+    a.download = `undangan-${u.kode}.svg`;
+    a.click();
   };
 
   return (
     <div>
-      <Header title="Tim usaha" back="/akun" sub={ws.nama} right={bisaTambah ? <Button size="sm" onClick={() => { setGalat(""); setF({ ...f, peran: pilihanKelola[pilihanKelola.length - 1]?.peran ?? "" }); setTambah(true); }}><Plus size={16} />Tambah</Button> : undefined} />
+      <Header title="Tim usaha" back="/akun" sub={ws.nama} right={bisaUndang ? <Button size="sm" onClick={() => { setGalat(""); setF({ tujuan: "", peran: pilihanKelola[pilihanKelola.length - 1]?.peran ?? "" }); setUndang(true); }}><UserPlus size={16} />Undang</Button> : undefined} />
 
       <Button href="/akun/hak-akses" variant="outline" size="sm" className="mb-4"><KeyRound size={16} />Lihat hak akses tiap peran</Button>
+
+      {bisaUndang && aktif.length > 0 && (
+        <Section title={`Undangan menunggu (${aktif.length})`}>
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+            {aktif.map((u) => (
+              <div key={u.id} className="flex items-center gap-3 rounded-[var(--radius-container)] border border-line bg-panel p-3">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-amber-400/15 text-amber-700"><Mail size={18} /></span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-semibold text-stone-900">{u.tujuan}</div>
+                  <div className="truncate text-xs text-stone-500">{u.peran} · berlaku sampai {tgl(u.kedaluwarsa)}</div>
+                </div>
+                {kelola(u.lapis) && (
+                  <>
+                    <button onClick={() => setTampil(u)} className="grid h-9 w-9 place-items-center rounded-full border border-line bg-panel-2 text-stone-700" aria-label={`Tampilkan link dan QR untuk ${u.tujuan}`}><QrCode size={16} /></button>
+                    <button onClick={() => st.batalUndangan(u.id)} className="grid h-9 w-9 place-items-center rounded-full border border-line bg-panel-2 text-red-600" aria-label={`Batalkan undangan untuk ${u.tujuan}`}><X size={16} /></button>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
 
       <Section title="Peran di usaha ini">
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-4">
@@ -85,15 +130,30 @@ export default function Tim() {
             </button>
           ))}
         </div>
-        {!bisaTambah && <p className="mt-3 text-xs text-stone-500">Hanya Pemilik yang bisa mengelola semua anggota. Pengelola hanya bisa mengelola pekerja lapangan.</p>}
-        {bisaTambah && !kelola("pengelola") && <p className="mt-3 text-xs text-stone-500">Anda bisa mengelola pekerja lapangan. Pemilik dan pengelola lain diatur oleh Pemilik.</p>}
+        {!bisaUndang && <p className="mt-3 text-xs text-stone-500">Hanya Pemilik yang bisa mengelola semua anggota. Pengelola hanya bisa mengelola pekerja lapangan.</p>}
+        {bisaUndang && !kelola("pengelola") && <p className="mt-3 text-xs text-stone-500">Anda bisa mengundang dan mengatur pekerja lapangan. Pemilik dan pengelola lain diatur oleh Pemilik.</p>}
       </Section>
 
-      <Sheet open={tambah} onClose={() => setTambah(false)} title="Tambah anggota">
+      {bisaUndang && riwayat.length > 0 && (
+        <Section title="Riwayat undangan">
+          <Card className="!p-0 divide-y divide-line">
+            {riwayat.map((u) => {
+              const s = statusUndangan(u);
+              return (
+                <div key={u.id} className="flex items-center gap-3 px-3 py-2.5 text-sm">
+                  <div className="min-w-0 flex-1"><div className="truncate font-medium text-stone-900">{u.tujuan}</div><div className="text-xs text-stone-500">{u.peran} · dibuat {tgl(u.dibuat)}</div></div>
+                  <Badge tone={STATUS[s][1]}>{STATUS[s][0]}</Badge>
+                </div>
+              );
+            })}
+          </Card>
+        </Section>
+      )}
+
+      <Sheet open={undang} onClose={() => setUndang(false)} title="Undang anggota">
+        <p className="mb-3 text-sm text-stone-600">Orang yang diundang membuat akun dan kata sandinya sendiri. Link dan QR hanya bisa dipakai sekali, selama 7 hari, dengan email atau nomor HP yang Anda tulis di sini.</p>
         {galat && <Galat>{galat}</Galat>}
-        <Field label="Nama"><input className={inputCls} value={f.nama} onChange={(e) => setF({ ...f, nama: e.target.value })} placeholder="Nama lengkap" /></Field>
-        <Field label="Email untuk masuk"><input className={inputCls} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="nama@usaha.id" /></Field>
-        <Field label="Nomor WhatsApp"><input className={inputCls} type="tel" value={f.telepon} onChange={(e) => setF({ ...f, telepon: e.target.value })} placeholder="0812 xxxx xxxx" /></Field>
+        <Field label="Email atau nomor HP"><input className={inputCls} value={f.tujuan} onChange={(e) => setF({ ...f, tujuan: e.target.value })} placeholder="nama@usaha.id atau 0812 xxxx xxxx" autoComplete="off" /></Field>
         <Field label="Peran">
           <div className="space-y-1.5">
             {pilihanKelola.map((r) => (
@@ -103,22 +163,41 @@ export default function Tim() {
             ))}
           </div>
         </Field>
-        <Button full onClick={simpan} disabled={proses}>{proses ? "Membuat akun…" : "Tambah dan buat akun"}</Button>
+        <Button full onClick={buat} disabled={proses}>{proses ? "Membuat undangan…" : "Buat link dan QR undangan"}</Button>
       </Sheet>
 
-      <Sheet open={!!baru} onClose={() => setBaru(null)} title="Akun anggota sudah dibuat">
+      <Sheet open={!!tampil} onClose={() => setTampil(null)} title="Undangan siap dibagikan">
+        {tampil && (
+          <>
+            <p className="mb-3 text-sm text-stone-600">Untuk <b className="text-stone-900">{tampil.tujuan}</b> sebagai {tampil.peran}. Berlaku sampai {tgl(tampil.kedaluwarsa)} dan hanya untuk satu orang.</p>
+            <div className="mb-3 flex justify-center">
+              <div data-qr-undangan className="inline-flex flex-col items-center rounded-2xl bg-white p-3 ring-1 ring-stone-200">
+                <QRCodeSVG value={link(tampil)} size={176} level="M" marginSize={1} fgColor="#064e3b" />
+                <div className="mt-2 font-mono text-xs font-semibold tracking-wider text-stone-700">{tampil.kode}</div>
+              </div>
+            </div>
+            <div className="mb-3 break-all rounded-[var(--radius-component)] border border-line bg-panel-2 px-3 py-2 font-mono text-xs text-stone-700">{link(tampil)}</div>
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(link(tampil)); st.setToast("Link undangan disalin"); }}><Copy size={16} />Salin link</Button>
+              <Button variant="outline" onClick={() => unduh(tampil)}><Download size={16} />Unduh QR</Button>
+              <Button variant="secondary" href={waKe(tampil)}><MessageCircle size={16} />WhatsApp</Button>
+              <Button variant="secondary" href={surelKe(tampil)}><Mail size={16} />Email</Button>
+            </div>
+            <p className="mt-3 text-xs text-stone-500">WhatsApp dan Email membuka aplikasi di perangkat Anda dengan pesan yang sudah terisi. TernaQin belum mengirim pesan sendiri.</p>
+          </>
+        )}
+      </Sheet>
+
+      <Sheet open={!!baru} onClose={() => setBaru(null)} title="Kata sandi sementara dibuat">
         {baru && (
           <>
-            <p className="mb-3 text-sm text-stone-600">Kirim data masuk ini ke {baru.nama}. Kata sandi ini sementara, dan mereka wajib membuat kata sandi sendiri saat pertama masuk.</p>
+            <p className="mb-3 text-sm text-stone-600">Berikan kata sandi ini ke {baru.nama}. Mereka wajib membuat kata sandi sendiri saat masuk.</p>
             <Card className="mb-3 !bg-panel-2">
               <div className="text-xs text-stone-500">Email</div><div className="font-semibold text-stone-900">{baru.email}</div>
               <div className="mt-2 text-xs text-stone-500">Kata sandi sementara</div><div className="font-mono text-lg font-semibold tracking-wider text-stone-900">{baru.sandi}</div>
             </Card>
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(`Masuk TernaQin\nEmail: ${baru.email}\nKata sandi: ${baru.sandi}`); st.setToast("Data masuk disalin"); }}><Copy size={16} />Salin</Button>
-              <Button variant="secondary" onClick={() => { st.setToast(`Undangan WhatsApp terkirim ke ${baru.nama} (simulasi)`); setBaru(null); }}><MessageCircle size={16} />Kirim WA</Button>
-            </div>
-            <SimNote>Pengiriman WhatsApp masih disimulasikan di prototype ini.</SimNote>
+            <Button full variant="outline" onClick={() => { navigator.clipboard?.writeText(`Masuk TernaQin\nEmail: ${baru.email}\nKata sandi: ${baru.sandi}`); st.setToast("Data masuk disalin"); }}><Copy size={16} />Salin</Button>
+            <SimNote>Dipakai bila anggota lupa kata sandi, karena TernaQin belum punya layanan pengiriman email.</SimNote>
           </>
         )}
       </Sheet>

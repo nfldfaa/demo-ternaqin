@@ -339,3 +339,26 @@ export interface Kebersihan {
   suhu: number;
   oleh: string;
 }
+
+/**
+ * Undangan anggota tim (dokumen: Pemilik mengundang Manajer, Manajer mengundang pekerja,
+ * lewat link atau QR, sekali pakai, berlaku 7 hari, diterima dengan email atau nomor HP yang sama).
+ */
+export interface Undangan {
+  id: string;
+  kode: string;
+  usahaId: string;
+  peran: string;
+  lapis: Lapis;
+  /** Email atau nomor HP orang yang diundang. */
+  tujuan: string;
+  jenisTujuan: "email" | "hp";
+  dibuatOleh: string;
+  dibuat: number;
+  kedaluwarsa: number;
+  dipakai?: number;
+  dipakaiOleh?: string;
+  dibatalkan?: number;
+}
+
+export type StatusUndangan = "aktif" | "dipakai" | "kedaluwarsa" | "dibatalkan";
