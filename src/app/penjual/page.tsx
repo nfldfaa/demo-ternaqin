@@ -3,6 +3,7 @@ import { useState } from "react";
 import { BarChart3, PackageCheck, QrCode, ReceiptText } from "lucide-react";
 import { stokPenjual, useStore } from "@/lib/store";
 import { useMe } from "@/components/shell";
+import { boleh } from "@/lib/rbac";
 import { KartuCerdas } from "@/components/cerdas";
 import { KepalaBeranda, type AksiItem } from "@/components/beranda";
 import { Badge, Button, Empty, Field, KartuJudul, Sheet, Stat, inputCls } from "@/components/ui";
@@ -23,7 +24,9 @@ export default function StokPenjual() {
   const hariIni = new Date(); hariIni.setHours(0, 0, 0, 0);
   const omzet = st.penjualan.filter((j) => j.usahaId === ws.id && j.waktu >= hariIni.getTime()).reduce((a, j) => a + j.total, 0);
   const totalKg = stok.reduce((a, r) => a + r.sisa, 0);
-  const bolehUang = me?.lapis !== "pekerja";
+  const bolehUang = boleh(me, ws.jenis, "keuangan.lihat");
+  const bolehKasir = boleh(me, ws.jenis, "kasir");
+  const bolehBuang = boleh(me, ws.jenis, "penjual.stok");
   const omzetPeriode = st.penjualan.filter((j) => j.usahaId === ws.id).reduce((a, j) => a + j.total, 0);
   const data = deretPeriode(bolehUang ? omzetPeriode : totalKg, periode, 5, 0.6);
   const ubah = ((data[data.length - 1].nilai - data[0].nilai) / (data[0].nilai || 1)) * 100;
@@ -34,7 +37,7 @@ export default function StokPenjual() {
 
   const segeraN = stok.filter((r) => r.batasSimpan - Date.now() < 2 * 86400000).length;
   const aksi: AksiItem[] = [
-    { label: "Kasir", icon: ReceiptText, href: "/penjual/kasir", utama: true, diBawah: true },
+    ...(bolehKasir ? [{ label: "Kasir", icon: ReceiptText, href: "/penjual/kasir", utama: true, diBawah: true }] : []),
     { label: datang.length ? `Terima (${datang.length})` : "Terima kiriman", icon: PackageCheck, onClick: () => { if (datang[0]) { setTerima(datang[0]); setBerat(String(datang[0].berat)); } else st.setToast("Belum ada kiriman datang"); } },
     { label: "Pindai label", icon: QrCode, href: "/pindai" },
     ...(bolehUang ? [{ label: "Laporan", icon: BarChart3, href: "/penjual/laporan" }] : []),
@@ -82,7 +85,7 @@ export default function StokPenjual() {
                       <div className="truncate text-[14px] font-medium text-stone-900">{r.bagian}</div>
                       <div className="truncate text-[12px] text-stone-500"><a className="underline-offset-2 hover:underline" href={`/q/${r.labelId}`}>{r.labelId}</a> · s.d. {tgl(r.batasSimpan)}</div>
                     </div>
-                    {lewat ? <Button size="sm" variant="danger" onClick={() => { st.jual([{ labelId: r.labelId, bagian: r.bagian, berat: r.sisa, hargaKg: 0 }], "Dibuang (lewat batas simpan)"); st.setToast("Dicatat dibuang. Tarik QR dari etalase"); }}>Buang</Button>
+                    {lewat && bolehBuang ? <Button size="sm" variant="danger" onClick={() => { st.jual([{ labelId: r.labelId, bagian: r.bagian, berat: r.sisa, hargaKg: 0 }], "Dibuang (lewat batas simpan)"); st.setToast("Dicatat dibuang. Tarik QR dari etalase"); }}>Buang</Button>
                       : segera ? <Badge tone="kuning">Jual segera</Badge> : null}
                     <div className="angka w-[70px] shrink-0 text-right text-[15px] text-stone-900">{kg(r.sisa)}</div>
                   </div>

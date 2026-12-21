@@ -45,7 +45,7 @@ export const POST = aman(async (req) => {
       id, email, hash, garam, nama, telepon: teks(d.telepon, 30) || undefined,
       avatar: tim ? "🛡️" : AVATAR[jenis], usahaId,
       lapis: tim ? ("tim" as const) : jenis === "pembeli" ? ("pembeli" as const) : ("pemilik" as const),
-      peran: tim ? "Tim TernaQin" : jenis === "pembeli" ? "Pembeli" : jenis === "peternakan" ? "Pemilik" : "Admin",
+      peran: tim ? "Tim TernaQin" : jenis === "pembeli" ? "Pembeli" : "Pemilik",
       aktif: true, versiSesi: 1, dibuat: Date.now(),
     };
     b.pengguna.push(baru);

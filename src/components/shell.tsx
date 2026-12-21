@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Bell, Boxes, Check, ChevronDown, ClipboardList, Home, LayoutGrid, LogIn, LogOut, Menu, Moon, QrCode, ReceiptText, ShieldCheck, ShoppingBag, Store, Sun, User, Users, Wallet, Wifi, WifiOff, Wrench,
+  Bell, Boxes, Check, ChevronDown, ClipboardList, Home, KeyRound, LayoutGrid, Lock, LogIn, LogOut, Menu, Moon, QrCode, ReceiptText, ShieldCheck, ShoppingBag, Store, Sun, User, Users, Wallet, Wifi, WifiOff, Wrench,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { cx } from "@/lib/util";
@@ -13,6 +13,7 @@ import { Button } from "./ui";
 import { useTema } from "@/lib/tema";
 import { IKON_PATHS, KATA_PATH } from "@/lib/logo-paths";
 import { GagalMuat, GantiSandi, useBootAwan } from "./akun-awan";
+import { bolehHalaman } from "@/lib/rbac";
 
 type Nav = { href: string; label: string; icon: typeof Home };
 
@@ -44,7 +45,14 @@ const N = {
   notif: { href: "/notifikasi", label: "Notifikasi", icon: Bell },
 } satisfies Record<string, Nav | ((h: string) => Nav)>;
 
+/** Menu hanya menampilkan tujuan yang boleh dibuka peran ini (lihat src/lib/rbac.ts). */
 export function petaMenu(p: Persona | undefined, jenis?: string): PetaMenu {
+  const m = petaMenuDasar(p, jenis);
+  const ok = (n: Nav) => bolehHalaman(p, jenis, n.href.split("?")[0]);
+  return { atas: m.atas.filter(ok), lainnya: m.lainnya.filter(ok), bawah: m.bawah.filter(ok), aksi: m.aksi && ok(m.aksi) ? m.aksi : undefined };
+}
+
+function petaMenuDasar(p: Persona | undefined, jenis?: string): PetaMenu {
   const kosong: PetaMenu = { atas: [], lainnya: [], bawah: [] };
   if (!p) return kosong;
   if (p.lapis === "tim") return { atas: [N.panel], lainnya: [], bawah: [N.panel, N.notif], aksi: N.pindai };
@@ -53,7 +61,7 @@ export function petaMenu(p: Persona | undefined, jenis?: string): PetaMenu {
     const b = N.beranda("/peternakan");
     if (p.lapis === "pekerja")
       return { atas: [b, N.ternak, N.catatan, N.tugas], lainnya: [N.inventaris], bawah: [b, N.ternak, N.tugas], aksi: N.catat };
-    return { atas: [b, N.ternak, N.catatan, N.jual], lainnya: [N.inventaris, N.operasional], bawah: [b, N.ternak, { ...N.jual, label: "Jual" }], aksi: N.catat };
+    return { atas: [b, N.ternak, N.catatan, N.jual], lainnya: [N.inventaris, N.operasional, N.beli], bawah: [b, N.ternak, { ...N.jual, label: "Jual" }], aksi: N.catat };
   }
   if (jenis === "rph") {
     const b = N.beranda("/rph");
@@ -179,7 +187,8 @@ function MenuAkun({ me, ws }: { me: Persona; ws?: Usaha }) {
         )}
         <div className="border-t border-line py-1">
           <Link href="/akun" onClick={tutup} className={itemMenu}><User size={18} />Akun saya</Link>
-          {me.usahaId && me.lapis !== "pekerja" && <Link href="/akun/tim" onClick={tutup} className={itemMenu}><Users size={18} />Tim usaha</Link>}
+          {me.usahaId && bolehHalaman(me, ws?.jenis, "/akun/tim") && <Link href="/akun/tim" onClick={tutup} className={itemMenu}><Users size={18} />Tim usaha</Link>}
+          <Link href="/akun/hak-akses" onClick={tutup} className={itemMenu}><KeyRound size={18} />Hak akses saya</Link>
         </div>
         <div className="border-t border-line py-1">
           <button type="button" onClick={(e) => ganti(e)} className={itemMenu}>{tema === "gelap" ? <Moon size={18} /> : <Sun size={18} />}Mode gelap<Sakelar nyala={tema === "gelap"} /></button>
@@ -342,6 +351,16 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="py-16 text-center">
             <p className="text-stone-600 mb-4">Masuk dulu untuk membuka halaman ini.</p>
             <Button href={`/masuk?lanjut=${encodeURIComponent(path)}`}><LogIn size={17} />Masuk</Button>
+          </div>
+        ) : me && !bolehHalaman(me, ws?.jenis, path) ? (
+          <div className="mx-auto max-w-md py-16 text-center">
+            <span className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full bg-panel-2 text-stone-500"><Lock size={24} /></span>
+            <h1 className="mb-1.5 text-lg font-semibold text-stone-900">Halaman ini di luar peran Anda</h1>
+            <p className="mb-5 text-sm text-stone-600">Sebagai {me.peran}{ws ? ` di ${ws.nama}` : ""}, Anda tidak punya akses ke halaman ini. Minta Pemilik usaha bila Anda memerlukannya.</p>
+            <div className="flex justify-center gap-2">
+              <Button href={berandaUntuk(me, ws?.jenis)}>Ke beranda</Button>
+              <Button href="/akun/hak-akses" variant="outline">Lihat hak akses</Button>
+            </div>
           </div>
         ) : <div className={cx(!LEBAR.includes(path) && "mx-auto max-w-3xl")}>{children}</div>}
       </main>

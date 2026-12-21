@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Check, Droplets, WifiOff } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useMe } from "@/components/shell";
+import { boleh } from "@/lib/rbac";
 import { Button, Card, Empty, Field, Header, Tabs, inputCls } from "@/components/ui";
 import { TernakAvatar } from "@/components/bits";
 import { IKON, LabelCatatan } from "@/components/catatan";
@@ -26,7 +27,8 @@ function Isi() {
   const { me, ws } = useMe();
   const q = useSearchParams();
   const awal = q.get("ternak");
-  const pekerja = me?.lapis === "pekerja";
+  // Dokumen: hanya Pemilik dan Pengelola yang menyetujui catatan.
+  const pekerja = !boleh(me, ws?.jenis, "catatan.setujui");
   const menunggu = st.catatan.filter((c) => c.usahaId === ws?.id && c.status === "menunggu");
   const [tab, setTab] = useState<"catat" | "setujui" | "riwayat">("catat");
   const [pilih, setPilih] = useState<string[]>(awal ? [awal] : []);

@@ -56,6 +56,8 @@ export interface Ternak {
   pemilikId: string;
   pemilikNama: string;
   status: StatusTernak;
+  /** Didaftarkan pekerja lapangan, menunggu persetujuan Pengelola atau Pemilik. */
+  menungguSetuju?: boolean;
   kandang: string;
   bobot: number;
   tanggalTimbang: number;

@@ -29,7 +29,8 @@ export const POST = aman(async (req) => {
   const baru = await transaksi((b) => {
     const saya = b.pengguna.find((x) => x.id === sesi.uid && x.versiSesi === sesi.v);
     if (!saya || !saya.usahaId || !pengurus(saya, saya.usahaId)) throw new Galat(403, "Hanya pemilik atau manajer yang bisa menambah anggota.");
-    if (lapis === "pemilik" && saya.lapis !== "pemilik") throw new Galat(403, "Hanya pemilik yang bisa menambah pemilik.");
+    // Dokumen: Pemilik mengelola semua anggota, Pengelola hanya pekerja lapangan.
+    if (lapis !== "pekerja" && saya.lapis !== "pemilik") throw new Galat(403, "Pengelola hanya bisa menambah pekerja lapangan.");
     if (b.pengguna.some((x) => x.email === email)) throw new Galat(409, "Email ini sudah dipakai akun lain.");
     const p = {
       id: randomUUID(), email, hash, garam, nama, telepon: teks(d.telepon, 30) || undefined, avatar: AVATAR[lapis],
@@ -53,10 +54,10 @@ export const PATCH = aman(async (req) => {
     const x = b.pengguna.find((y) => y.id === d.id);
     if (!saya || !x || !pengurus(saya, x.usahaId)) throw new Galat(403, "Anda tidak bisa mengubah anggota ini.");
     if (x.id === saya.id) throw new Galat(400, "Peran dan status akun sendiri tidak bisa diubah di sini.");
-    if (x.lapis === "pemilik" && saya.lapis !== "pemilik" && saya.lapis !== "tim") throw new Galat(403, "Hanya pemilik yang bisa mengubah pemilik.");
+    if (x.lapis !== "pekerja" && saya.lapis !== "pemilik" && saya.lapis !== "tim") throw new Galat(403, "Pengelola hanya bisa mengubah pekerja lapangan.");
     if (d.lapis !== undefined) {
       const l = LAPIS_TIM.find((y) => y === d.lapis);
-      if (!l || (l === "pemilik" && saya.lapis !== "pemilik" && saya.lapis !== "tim")) throw new Galat(400, "Peran tidak bisa dipilih.");
+      if (!l || (l !== "pekerja" && saya.lapis !== "pemilik" && saya.lapis !== "tim")) throw new Galat(400, "Peran tidak bisa dipilih.");
       x.lapis = l;
     }
     if (d.peran !== undefined) x.peran = teks(d.peran, 40) || x.peran;

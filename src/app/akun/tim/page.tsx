@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { Copy, MessageCircle, Plus, ShieldCheck } from "lucide-react";
+import { Copy, KeyRound, MessageCircle, Plus, ShieldCheck } from "lucide-react";
+import { bolehKelolaAnggota } from "@/lib/rbac";
 import { useStore } from "@/lib/store";
 import { PERAN_TIM } from "@/lib/seed";
 import { useMe } from "@/components/shell";
@@ -23,7 +24,10 @@ export default function Tim() {
   if (!me || !ws) return null;
 
   const pilihan = PERAN_TIM[ws.jenis] ?? [];
-  const admin = me.lapis === "pemilik";
+  // Dokumen: Pemilik mengelola semua anggota, Pengelola hanya pekerja lapangan.
+  const kelola = (lapis: string) => bolehKelolaAnggota(me, ws.jenis, lapis);
+  const pilihanKelola = pilihan.filter((r) => kelola(r.lapis));
+  const bisaTambah = pilihanKelola.length > 0;
   const anggota = st.persona.filter((p) => p.usahaId === ws.id).sort((a, b) => URUT[a.lapis] - URUT[b.lapis] || a.nama.localeCompare(b.nama));
 
   const aturUlang = async (p: Persona) => {
@@ -37,7 +41,7 @@ export default function Tim() {
 
   const simpan = async () => {
     setGalat("");
-    const r = pilihan.find((x) => x.peran === f.peran);
+    const r = pilihanKelola.find((x) => x.peran === f.peran);
     if (!f.nama.trim()) return setGalat("Isi nama anggota.");
     if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) return setGalat("Format email belum benar.");
     if (!r) return setGalat("Pilih peran anggota.");
@@ -52,7 +56,9 @@ export default function Tim() {
 
   return (
     <div>
-      <Header title="Tim usaha" back="/akun" sub={ws.nama} right={admin ? <Button size="sm" onClick={() => { setGalat(""); setF({ ...f, peran: pilihan[pilihan.length - 1]?.peran ?? "" }); setTambah(true); }}><Plus size={16} />Tambah</Button> : undefined} />
+      <Header title="Tim usaha" back="/akun" sub={ws.nama} right={bisaTambah ? <Button size="sm" onClick={() => { setGalat(""); setF({ ...f, peran: pilihanKelola[pilihanKelola.length - 1]?.peran ?? "" }); setTambah(true); }}><Plus size={16} />Tambah</Button> : undefined} />
+
+      <Button href="/akun/hak-akses" variant="outline" size="sm" className="mb-4"><KeyRound size={16} />Lihat hak akses tiap peran</Button>
 
       <Section title="Peran di usaha ini">
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-4">
@@ -69,7 +75,7 @@ export default function Tim() {
       <Section title={`Anggota (${anggota.length})`}>
         <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
           {anggota.map((p) => (
-            <button key={p.id} disabled={!admin || p.id === me.id} onClick={() => setPilih(p)} className="flex w-full items-center gap-3 rounded-[var(--radius-container)] border border-line bg-panel p-3 text-left disabled:cursor-default">
+            <button key={p.id} disabled={!kelola(p.lapis) || p.id === me.id} onClick={() => setPilih(p)} className="flex w-full items-center gap-3 rounded-[var(--radius-container)] border border-line bg-panel p-3 text-left disabled:cursor-default">
               <div className={cx("grid h-11 w-11 place-items-center rounded-full bg-panel-2 text-2xl", p.aktif === false && "opacity-40")}>{p.avatar}</div>
               <div className="flex-1 min-w-0">
                 <div className="font-semibold text-stone-900">{p.nama}{p.id === me.id && <span className="ml-1.5 text-xs font-normal text-stone-400">(Anda)</span>}</div>
@@ -79,7 +85,8 @@ export default function Tim() {
             </button>
           ))}
         </div>
-        {!admin && <p className="mt-3 text-xs text-stone-500">Hanya pemilik atau Admin yang bisa menambah anggota dan mengubah peran.</p>}
+        {!bisaTambah && <p className="mt-3 text-xs text-stone-500">Hanya Pemilik yang bisa mengelola semua anggota. Pengelola hanya bisa mengelola pekerja lapangan.</p>}
+        {bisaTambah && !kelola("pengelola") && <p className="mt-3 text-xs text-stone-500">Anda bisa mengelola pekerja lapangan. Pemilik dan pengelola lain diatur oleh Pemilik.</p>}
       </Section>
 
       <Sheet open={tambah} onClose={() => setTambah(false)} title="Tambah anggota">
@@ -89,7 +96,7 @@ export default function Tim() {
         <Field label="Nomor WhatsApp"><input className={inputCls} type="tel" value={f.telepon} onChange={(e) => setF({ ...f, telepon: e.target.value })} placeholder="0812 xxxx xxxx" /></Field>
         <Field label="Peran">
           <div className="space-y-1.5">
-            {pilihan.map((r) => (
+            {pilihanKelola.map((r) => (
               <button key={r.peran} onClick={() => setF({ ...f, peran: r.peran })} className={cx("flex w-full items-center gap-2 rounded-[var(--radius-component)] border px-3 py-2 text-left", f.peran === r.peran ? "border-emerald-500 bg-emerald-50" : "border-line bg-panel-2")}>
                 <span className="flex-1"><span className="block text-sm font-semibold text-stone-900">{r.peran}</span><span className="block text-xs text-stone-500">{r.ket}</span></span>
               </button>
@@ -122,7 +129,7 @@ export default function Tim() {
             <p className="mb-2 text-sm text-stone-500">{pilih.email}</p>
             <Field label="Peran">
               <div className="flex flex-wrap gap-1.5">
-                {pilihan.map((r) => (
+                {pilihanKelola.map((r) => (
                   <button key={r.peran} onClick={() => { st.ubahAnggota(pilih.id, { peran: r.peran, lapis: r.lapis }); setPilih({ ...pilih, peran: r.peran, lapis: r.lapis }); }} className={cx("rounded-full border px-3 py-1.5 text-sm", pilih.peran === r.peran ? "border-emerald-500 bg-emerald-50 text-emerald-800" : "border-line bg-panel-2 text-stone-700")}>{r.peran}</button>
                 ))}
               </div>

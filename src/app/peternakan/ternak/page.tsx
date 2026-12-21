@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, Search } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useMe } from "@/components/shell";
+import { boleh } from "@/lib/rbac";
 import { Button, Card, Empty, Field, Header, Sheet, Tabs, inputCls } from "@/components/ui";
 import { StatusBadge, TernakAvatar } from "@/components/bits";
 import { relatif } from "@/lib/util";
@@ -36,17 +37,18 @@ function Isi() {
     )
     .filter((t) => !cari || `${t.nama} ${t.id} ${t.ras}`.toLowerCase().includes(cari.toLowerCase()));
 
+  const langsung = boleh(me, ws.jenis, "ternak.daftar");
   const simpan = () => {
     if (!f.nama || !f.bobot) return;
     const id = st.tambahTernak({ nama: f.nama, jenis: f.jenis, ras: f.ras, kelamin: f.kelamin, bobot: Number(f.bobot), kandang: f.kandang, betinaProduktif: f.kelamin === "Betina" && f.betinaProduktif });
-    st.setToast(`${f.nama} terdaftar. QR ${id} siap dicetak`);
+    st.setToast(langsung ? `${f.nama} terdaftar. QR ${id} siap dicetak` : `${f.nama} diusulkan, menunggu persetujuan`);
     setBuka(false);
     router.push(`/peternakan/ternak/${id}`);
   };
 
   return (
     <div>
-      <Header title="Ternak" sub={ws.nama} right={me?.lapis !== "pekerja" ? <Button size="sm" onClick={() => setBuka(true)}><Plus size={16} />Tambah</Button> : undefined} />
+      <Header title="Ternak" sub={ws.nama} right={boleh(me, ws.jenis, ["ternak.daftar", "ternak.usul"]) ? <Button size="sm" onClick={() => setBuka(true)}><Plus size={16} />{boleh(me, ws.jenis, "ternak.daftar") ? "Tambah" : "Usulkan"}</Button> : undefined} />
       <div className="relative mb-3">
         <Search size={17} className="absolute left-3 top-3 text-stone-400" />
         <input className={inputCls + " pl-9"} placeholder="Cari nama, kode, atau ras" value={cari} onChange={(e) => setCari(e.target.value)} />
@@ -72,7 +74,7 @@ function Isi() {
         ))}
       </div>
 
-      <Sheet open={buka} onClose={() => setBuka(false)} title="Tambah ternak">
+      <Sheet open={buka} onClose={() => setBuka(false)} title={langsung ? "Tambah ternak" : "Usulkan ternak baru"}>
         <Field label="Nama panggilan"><input className={inputCls} value={f.nama} onChange={(e) => setF({ ...f, nama: e.target.value })} placeholder="contoh: Jago" /></Field>
         <div className="grid grid-cols-2 gap-2">
           <Field label="Jenis">

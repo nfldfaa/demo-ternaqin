@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { AlertTriangle, Check, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useMe } from "@/components/shell";
+import { boleh } from "@/lib/rbac";
 import { Badge, Button, Card, Empty, Field, Header, Row, Section, inputCls } from "@/components/ui";
 import { TernakAvatar } from "@/components/bits";
 import { cx, kisaran, relatif, tglJam } from "@/lib/util";
@@ -22,7 +23,7 @@ function templat(t: Ternak, berat: number): Bagian[] {
 export default function ProsesRph() {
   const { id } = useParams<{ id: string }>();
   const st = useStore();
-  const { me } = useMe();
+  const { me, ws } = useMe();
   const router = useRouter();
   const t = st.ternak.find((x) => x.id === id);
   const p = st.proses.find((x) => x.ternakId === id);
@@ -45,7 +46,8 @@ export default function ProsesRph() {
   const [a, b] = kisaran(t.jenis, t.ras);
   const hk = karkas && p.beratTerima ? Math.round((Number(karkas) / p.beratTerima) * 1000) / 10 : null;
   const luar = hk !== null && (hk < a || hk > b);
-  const pekerja = me?.lapis === "pekerja";
+  const pekerja = !boleh(me, ws?.jenis, "rph.label");
+  const bisaPeriksa = boleh(me, ws?.jenis, "rph.periksa");
   const asal = st.usaha.find((u) => u.id === t.pemilikId && u.jenis === "peternakan") ?? st.usaha.find((u) => u.id === st.catatan.find((c) => c.ternakId === t.id)?.usahaId);
   const bag = bagian ?? templat(t, p.beratTerima ?? t.bobot);
   const totalBag = Math.round(bag.reduce((x, y) => x + (Number(y.berat) || 0), 0) * 10) / 10;
@@ -81,7 +83,7 @@ export default function ProsesRph() {
                 <>
                   <div className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 mb-3"><AlertTriangle size={18} className="shrink-0" /><div>Berat di gerbang {p.beratTerima} kg, selisih <b>{p.selisihPersen}%</b> dari timbangan peternakan. Ternak ditahan, peternak dan Tim TernaQin diberi tahu.</div></div>
                   <p className="text-xs text-stone-600 mb-3">Bila dilanjutkan, label diberi tanda &quot;asal belum terverifikasi&quot;.</p>
-                  <Button full variant="outline" onClick={() => st.lanjutSelisih(t.id)}>Pemilik memutuskan lanjut</Button>
+                  {bisaPeriksa ? <Button full variant="outline" onClick={() => st.lanjutSelisih(t.id)}>Pemilik memutuskan lanjut</Button> : <p className="text-xs text-stone-500">Keputusan lanjut diambil oleh Pemilik atau Manajer RPH.</p>}
                 </>
               ) : (
                 <>
@@ -102,12 +104,14 @@ export default function ProsesRph() {
           {p.tahap === "periksa" ? (
             <Card>
               {p.hasilPeriksa === "tunda" && <div className="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">Ditunda: {p.catatanPeriksa}. Periksa ulang setelah istirahat.</div>}
+              {bisaPeriksa ? <>
               <Field label="Catatan pemeriksa"><input className={inputCls} value={cat} onChange={(e) => setCat(e.target.value)} placeholder="contoh: sehat, mata jernih, napas normal" /></Field>
               <div className="grid grid-cols-3 gap-2">
                 <Button variant="danger" onClick={() => st.periksa(t.id, "tolak", cat || "Tidak layak potong")}>Tolak</Button>
                 <Button variant="outline" onClick={() => st.periksa(t.id, "tunda", cat || "Ternak stres, perlu istirahat")}>Tunda</Button>
                 <Button onClick={() => st.periksa(t.id, "lolos", cat || "Sehat, layak potong")}>Lolos</Button>
               </div>
+              </> : <p className="text-sm text-stone-600">Menunggu pemeriksaan oleh Pemilik atau Manajer RPH.</p>}
             </Card>
           ) : (
             <Card className="!p-3"><Row label="Hasil" value={<Badge tone={p.hasilPeriksa === "lolos" ? "hijau" : "merah"}>{p.hasilPeriksa}</Badge>} /><Row label="Catatan" value={p.catatanPeriksa} /></Card>

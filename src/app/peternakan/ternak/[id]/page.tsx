@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { Download, ExternalLink, Scissors, Tag } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useMe } from "@/components/shell";
+import { boleh } from "@/lib/rbac";
 import { Badge, Button, Card, Empty, Field, Header, Row, Section, Sheet, SimNote, inputCls } from "@/components/ui";
 import { QR, StatusBadge, TernakAvatar, unduhQR } from "@/components/bits";
 import { LabelCatatan } from "@/components/catatan";
@@ -12,7 +13,7 @@ import { HARI, cx, relatif, rupiah, tgl, umur } from "@/lib/util";
 export default function DetailTernak() {
   const { id } = useParams<{ id: string }>();
   const st = useStore();
-  const { me } = useMe();
+  const { me, ws } = useMe();
   const [jual, setJual] = useState(false);
   const [potong, setPotong] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -24,7 +25,7 @@ export default function DetailTernak() {
   if (!t) return <Empty>Ternak {id} tidak ditemukan.</Empty>;
 
   const catatan = st.catatan.filter((c) => c.ternakId === t.id).sort((a, b) => b.waktu - a.waktu);
-  const bolehKelola = me?.lapis === "pemilik" || me?.lapis === "pengelola";
+  const bolehKelola = boleh(me, ws?.jenis, "jual.tandai");
   const pemilikLain = t.pemilikId !== t.pemegangId;
   const henti = t.masaHentiSampai && t.masaHentiSampai > Date.now();
   const pesanan = st.pesanan.find((p) => p.ternakId === t.id && !["batal"].includes(p.status));
@@ -49,6 +50,7 @@ export default function DetailTernak() {
         </div>
       </Card>
 
+      {t.menungguSetuju && <div className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800">Didaftarkan oleh pekerja lapangan dan menunggu persetujuan Pemilik atau Manajer Kandang di menu Catatan.</div>}
       {henti && <div className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-800">💊 Masa henti obat sampai {tgl(t.masaHentiSampai!)}. Belum boleh dijual atau dikirim ke Rumah Potong.</div>}
       {t.betinaProduktif && <div className="mt-3 rounded-xl bg-sky-50 border border-sky-200 px-3 py-2 text-sm text-sky-800">🛡️ Betina produktif. Dilindungi dari pemotongan kecuali ada surat dokter hewan.</div>}
       {pemilikLain && <div className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-900">Titipan milik <b>{t.pemilikNama}</b>. Catat pakan setiap hari: hari tanpa catatan mengurangi dana jaminan.</div>}

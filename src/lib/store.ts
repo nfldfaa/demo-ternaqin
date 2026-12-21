@@ -21,6 +21,7 @@ import { kodeAcak } from "./koleksi";
 import { api } from "./api";
 import { penyimpananIDB } from "./idb";
 import { cocokSandi, hashSandi, sandiSementara } from "./sandi";
+import { AKSI_IZIN, boleh, bolehKelolaAnggota } from "./rbac";
 
 /** Data yang dikirim server saat akun sungguhan masuk. */
 export interface MuatanAkun {
@@ -132,7 +133,7 @@ export const useStore = create<State>()(
         set((st) => ({ proses: st.proses.map((p) => (p.ternakId === tid ? { ...p, ...patch } : p)) }));
       const toast = (t: string) => set({ toast: t });
 
-      return {
+      const aksi: State = {
         ...buatSeed(),
         mode: "contoh",
         siap: false,
@@ -217,7 +218,7 @@ export const useStore = create<State>()(
             set((st) => ({ usaha: [...st.usaha, u] }));
           }
           const p: Persona = {
-            id: pid, nama: d.nama.trim(), peran: d.jenis === "pembeli" ? "Pembeli" : d.jenis === "peternakan" ? "Pemilik" : "Admin", lapis: d.jenis === "pembeli" ? "pembeli" : "pemilik",
+            id: pid, nama: d.nama.trim(), peran: d.jenis === "pembeli" ? "Pembeli" : "Pemilik", lapis: d.jenis === "pembeli" ? "pembeli" : "pemilik",
             usahaId, avatar: d.jenis === "pembeli" ? "🙋🏽" : d.jenis === "rph" ? "👨🏽‍💼" : d.jenis === "penjual" ? "🧑🏽‍🍳" : "🧑🏽‍🌾",
             email: e, sandi: d.sandi, telepon: d.telepon?.trim(), aktif: true, dibuat: Date.now(),
           };
@@ -300,6 +301,8 @@ export const useStore = create<State>()(
           const baru: Ternak = {
             ...t, id: tid, lahir: Date.now() - 365 * HARI, pemegangId: u, pemilikId: u, pemilikNama: usaha.nama,
             status: "aktif", tanggalTimbang: Date.now(), warna: "#a8a29e", dibuat: Date.now(),
+            // Dokumen: pekerja lapangan boleh mendaftarkan ternak, hasilnya menunggu persetujuan.
+            ...(boleh(me(), usaha.jenis, "ternak.daftar") ? {} : { menungguSetuju: true }),
           };
           set((st) => ({ ternak: [baru, ...st.ternak] }));
           get().catat([tid], "masuk", `Ternak didaftarkan, QR ${tid} dibuat`, undefined);
@@ -343,14 +346,22 @@ export const useStore = create<State>()(
 
         setujui: (ids) => {
           const p = me();
+          // Dokumen: tidak boleh menyetujui catatan yang ia kerjakan sendiri bila ada orang lain dengan peran setara atau lebih tinggi.
+          const adaLain = s().persona.some((x) => x.id !== p?.id && x.usahaId === p?.usahaId && x.aktif !== false && (x.lapis === "pemilik" || x.lapis === "pengelola"));
+          const boleh = (c: Catatan) => ids.includes(c.id) && c.status === "menunggu" && !(adaLain && (c.pelaksanaId === p?.id || c.pencatatId === p?.id));
+          const disetujui = s().catatan.filter(boleh);
+          const masuk = new Set(disetujui.filter((c) => c.jenis === "masuk").map((c) => c.ternakId));
           set((st) => ({
-            catatan: st.catatan.map((c) => (ids.includes(c.id) && c.status === "menunggu" ? { ...c, status: "disetujui", disetujuiOleh: p?.id } : c)),
+            catatan: st.catatan.map((c) => (boleh(c) ? { ...c, status: "disetujui", disetujuiOleh: p?.id } : c)),
+            ternak: masuk.size ? st.ternak.map((t) => (masuk.has(t.id) && t.menungguSetuju ? { ...t, menungguSetuju: false } : t)) : st.ternak,
           }));
-          toast(`${ids.length} catatan disetujui`);
+          const lewat = ids.length - disetujui.length;
+          toast(`${disetujui.length} catatan disetujui${lewat ? `. ${lewat} catatan Anda sendiri perlu disetujui orang lain` : ""}`);
         },
 
         tandaiSiapJual: (tid, o) => {
           const t = s().ternak.find((x) => x.id === tid)!;
+          if (t.menungguSetuju) return "Pendaftaran ternak ini belum disetujui";
           if (t.masaHentiSampai && t.masaHentiSampai > Date.now()) return "Ternak masih dalam masa henti obat";
           if (t.karantina) return "Ternak sedang dikarantina";
           if (t.hilang) return "Ternak sedang dilaporkan hilang";
@@ -707,6 +718,42 @@ export const useStore = create<State>()(
 
         tindakPeringatan: (wid, tindakan) => set((st) => ({ peringatan: st.peringatan.map((w) => (w.id === wid ? { ...w, status: "selesai", tindakan } : w)) })),
       };
+
+      // RBAC: setiap aksi data diperiksa terhadap izin peran yang sedang masuk.
+      const tolak = () => {
+        set({ toast: "Peran Anda tidak punya izin untuk ini" });
+        return undefined as never;
+      };
+      const jenisSaya = () => s().usaha.find((u) => u.id === me()?.usahaId)?.jenis;
+      /** Pemeriksaan tambahan yang bergantung pada isi aksi. */
+      const syarat: Record<string, (...a: unknown[]) => boolean> = {
+        tambahAnggota: (d) => bolehKelolaAnggota(me(), jenisSaya(), (d as { lapis: string }).lapis),
+        ubahAnggota: (pid, patch) => {
+          const x = s().persona.find((y) => y.id === pid);
+          const lapisBaru = (patch as { lapis?: string }).lapis;
+          return !!x && x.id !== me()?.id && bolehKelolaAnggota(me(), jenisSaya(), x.lapis) && (!lapisBaru || bolehKelolaAnggota(me(), jenisSaya(), lapisBaru));
+        },
+        aturUlangSandi: (pid) => {
+          const x = s().persona.find((y) => y.id === pid);
+          return !!x && x.id !== me()?.id && bolehKelolaAnggota(me(), jenisSaya(), x.lapis);
+        },
+        // Pekerja lapangan boleh menghitung ulang stok hanya bila bukan pencatat pemakaian sejak hitung ulang terakhir.
+        hitungUlang: (bid) => {
+          if (boleh(me(), jenisSaya(), "stok.hitung")) return true;
+          const m = s().mutasi.filter((x) => x.barangId === bid).sort((a, b) => b.waktu - a.waktu);
+          const batas = m.find((x) => x.jenis === "hitung_ulang")?.waktu ?? 0;
+          return !m.some((x) => x.jenis === "pakai" && x.waktu > batas && x.oleh === me()?.id);
+        },
+      };
+      for (const [nama, izin] of Object.entries(AKSI_IZIN)) {
+        const asli = aksi[nama as keyof State] as unknown as (...a: unknown[]) => unknown;
+        if (typeof asli !== "function") continue;
+        (aksi as unknown as Record<string, unknown>)[nama] = (...a: unknown[]) => {
+          const ok = boleh(me(), jenisSaya(), izin) && (syarat[nama]?.(...a) ?? true);
+          return ok ? asli(...a) : tolak();
+        };
+      }
+      return aksi;
 
       function buatPesanan(t: Ternak, pembeliPersonaId: string, harga: number, titipHari: number | undefined, log: string) {
         // Penjual tidak selalu bisa melihat akun pembeli, jadi data pembeli juga diambil dari tawarannya.

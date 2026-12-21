@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { useMe } from "@/components/shell";
+import { boleh } from "@/lib/rbac";
 import { Badge, Button, Card, Field, Header, Section, Sheet, inputCls } from "@/components/ui";
 import { relatif, tgl } from "@/lib/util";
 import type { Barang } from "@/lib/types";
@@ -55,9 +56,9 @@ export default function Inventaris() {
                     </div>
                   )}
                   <div className="mt-3 grid grid-cols-3 gap-1.5">
-                    <Button size="sm" variant="secondary" onClick={() => setAktif({ b, mode: "masuk" })}>Masuk</Button>
+                    {boleh(me, ws?.jenis, "barang.masuk") && <Button size="sm" variant="secondary" onClick={() => setAktif({ b, mode: "masuk" })}>Masuk</Button>}
                     <Button size="sm" variant="outline" onClick={() => setAktif({ b, mode: "pakai" })}>Pakai</Button>
-                    <Button size="sm" variant="ghost" onClick={() => setAktif({ b, mode: "hitung" })} disabled={me?.lapis === "pekerja"}>Hitung ulang</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setAktif({ b, mode: "hitung" })} disabled={!boleh(me, ws?.jenis, ["stok.hitung", "stok.hitung.bersyarat"])}>Hitung ulang</Button>
                   </div>
                 </Card>
               );

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CheckCircle2, Circle, ClipboardList, ListChecks, Plus, QrCode, Wallet } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useMe } from "@/components/shell";
+import { boleh } from "@/lib/rbac";
 import { KartuCerdas } from "@/components/cerdas";
 import { KepalaBeranda, type AksiItem } from "@/components/beranda";
 import { KartuJudul, Stat } from "@/components/ui";
@@ -21,7 +22,8 @@ export default function BerandaPeternakan() {
   const now = Date.now();
   const hariIni = new Date(); hariIni.setHours(0, 0, 0, 0);
   const pekerja = me.lapis === "pekerja";
-  const pemilik = me.lapis === "pemilik";
+  const lihatUang = boleh(me, ws.jenis, "keuangan.lihat");
+  const bisaUndang = boleh(me, ws.jenis, ["anggota.kelola", "anggota.kelola.pekerja"]);
 
   const ternak = st.ternak.filter((t) => t.pemegangId === ws.id && !["dipotong", "di_luar"].includes(t.status));
   const aktif = ternak.filter((t) => ["aktif", "siap_jual", "titipan", "dalam_proses"].includes(t.status));
@@ -57,6 +59,7 @@ export default function BerandaPeternakan() {
         { label: "Catat", icon: ClipboardList, href: "/peternakan/catatan", utama: true, diBawah: true },
         { label: "Pindai QR", icon: QrCode, href: "/pindai" },
         { label: "Tugas", icon: ListChecks, href: "/peternakan/operasional" },
+        { label: "Usulkan ternak", icon: Plus, href: "/peternakan/ternak?tambah=1" },
       ]
     : [
         { label: "Catat", icon: ClipboardList, href: "/peternakan/catatan", utama: true, diBawah: true },
@@ -101,7 +104,7 @@ export default function BerandaPeternakan() {
             <p className="mt-2 max-w-md text-sm text-white/80">Setiap ternak mendapat QR sendiri. Setelah itu tim kandang bisa mulai mencatat pakan, timbang, dan kesehatan.</p>
             <div className="mt-5 flex flex-wrap gap-2">
               <Link href="/peternakan/ternak?tambah=1" className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#0b3d1f]"><Plus size={17} />Tambah ternak</Link>
-              {pemilik && <Link href="/akun/tim" className="inline-flex h-11 items-center gap-2 rounded-full bg-white/15 px-5 text-sm font-semibold text-white ring-1 ring-white/30">Undang tim</Link>}
+              {bisaUndang && <Link href="/akun/tim" className="inline-flex h-11 items-center gap-2 rounded-full bg-white/15 px-5 text-sm font-semibold text-white ring-1 ring-white/30">Undang tim</Link>}
             </div>
           </section>
         ) : (
@@ -125,10 +128,10 @@ export default function BerandaPeternakan() {
         <div className="grid grid-cols-2 gap-3 md:gap-4 md:grid-cols-4 lg:order-3 lg:col-span-12">
           <Stat label="Ternak" value={aktif.length} sub={`${siapJual} siap jual · ${titipan} titipan`} mark="hijau" />
           <Stat label="Pakan tercatat" value={`${persenLengkap}%`} sub={`${lengkap}/${aktif.length} ekor · target 85%`} mark="kuning" tone={persenLengkap < 85 ? "kuning" : undefined} />
-          {pemilik ? <Stat label="Biaya 30 hari" value={rupiahRingkas(biaya)} sub="pakan, gaji, obat" mark="merah" />
+          {lihatUang ? <Stat label="Biaya 30 hari" value={rupiahRingkas(biaya)} sub="pakan, gaji, obat" mark="merah" />
             : pekerja ? <Stat label="Catatan hari ini" value={catatHariIni} sub="semua kandang" mark="merah" />
             : <Stat label="Perlu disetujui" value={menunggu} sub="catatan anak kandang" mark="merah" />}
-          {pemilik ? <Stat label="Dana masuk" value={rupiahRingkas(masuk)} sub="dari penjualan" mark="biru" />
+          {lihatUang ? <Stat label="Dana masuk" value={rupiahRingkas(masuk)} sub="dari penjualan" mark="biru" />
             : <Stat label="Tugas terbuka" value={tugasBuka.length} sub={pekerja ? "untuk Anda" : "semua kandang"} mark="biru" />}
         </div>
 
