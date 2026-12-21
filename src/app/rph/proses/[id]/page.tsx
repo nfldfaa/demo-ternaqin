@@ -46,7 +46,7 @@ export default function ProsesRph() {
   const hk = karkas && p.beratTerima ? Math.round((Number(karkas) / p.beratTerima) * 1000) / 10 : null;
   const luar = hk !== null && (hk < a || hk > b);
   const pekerja = me?.lapis === "pekerja";
-  const asal = st.usaha.find((u) => u.id === (t.id.startsWith("TQ-LM") ? "u-lm" : "u-sr"));
+  const asal = st.usaha.find((u) => u.id === t.pemilikId && u.jenis === "peternakan") ?? st.usaha.find((u) => u.id === st.catatan.find((c) => c.ternakId === t.id)?.usahaId);
   const bag = bagian ?? templat(t, p.beratTerima ?? t.bobot);
   const totalBag = Math.round(bag.reduce((x, y) => x + (Number(y.berat) || 0), 0) * 10) / 10;
 

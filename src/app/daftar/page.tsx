@@ -2,10 +2,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Beef, Check, MailCheck, ShoppingBasket, Store, Warehouse } from "lucide-react";
+import { ArrowLeft, ArrowRight, Beef, Check, ShoppingBasket, Store, Warehouse } from "lucide-react";
 import { useStore, type DataDaftar } from "@/lib/store";
+import { api } from "@/lib/api";
+import { muatAkun } from "@/lib/awan";
+import { berandaUntuk } from "@/components/shell";
+import type { Persona } from "@/lib/types";
 import { BingkaiAuth, Galat } from "@/components/auth";
-import { portalDaftar } from "@/lib/portal";
 import { Button, Field, inputCls } from "@/components/ui";
 import { cx } from "@/lib/util";
 
@@ -19,24 +22,23 @@ const JENIS: { v: Jenis; judul: string; ket: string; icon: typeof Beef }[] = [
 ];
 
 const TEMPAT = ["Toko daging", "Lapak pasar", "Restoran", "Katering"];
-const KODE_CONTOH = "246810";
 
 export default function Daftar() {
   const router = useRouter();
-  const daftar = useStore((s) => s.daftar);
+  const setToast = useStore((s) => s.setToast);
+  const [proses, setProses] = useState(false);
   const [langkah, setLangkah] = useState(0);
   const [galat, setGalat] = useState("");
   const [d, setD] = useState<DataDaftar>({ jenis: "peternakan", nama: "", email: "", telepon: "", sandi: "", namaUsaha: "", kota: "", alamat: "", halal: true, jenisTempat: TEMPAT[0] });
   const [ulang, setUlang] = useState("");
   const [setuju, setSetuju] = useState(false);
-  const [kode, setKode] = useState("");
 
   const pembeli = d.jenis === "pembeli";
-  const urutan = useMemo(() => (pembeli ? ["jenis", "akun", "verifikasi"] : ["jenis", "usaha", "akun", "verifikasi"]), [pembeli]);
+  const urutan = useMemo(() => (pembeli ? ["jenis", "akun"] : ["jenis", "usaha", "akun"]), [pembeli]);
   const nama = urutan[langkah];
   const ubah = (p: Partial<DataDaftar>) => setD((x) => ({ ...x, ...p }));
 
-  const lanjut = () => {
+  const lanjut = async () => {
     setGalat("");
     if (nama === "usaha") {
       if (!d.namaUsaha?.trim() || !d.kota?.trim() || !d.alamat?.trim()) return setGalat("Lengkapi nama usaha, kota, dan alamat.");
@@ -47,13 +49,17 @@ export default function Daftar() {
       if (d.sandi.length < 8) return setGalat("Kata sandi minimal 8 karakter.");
       if (d.sandi !== ulang) return setGalat("Ulangi kata sandi dengan isi yang sama.");
       if (!setuju) return setGalat("Centang persetujuan syarat dan kebijakan privasi dulu.");
-      if (useStore.getState().persona.some((p) => p.email.toLowerCase() === d.email.trim().toLowerCase())) return setGalat("Email ini sudah dipakai akun lain. Coba masuk saja.");
-    }
-    if (nama === "verifikasi") {
-      if (kode.trim() !== KODE_CONTOH) return setGalat("Kode verifikasi salah.");
-      const r = daftar(d);
-      if (!r.ok) return setGalat(r.pesan);
-      router.push(`/masuk/${portalDaftar(d.jenis)}?email=${encodeURIComponent(r.email)}&baru=1`);
+      setProses(true);
+      try {
+        const r = await api<{ persona: Persona }>("/api/auth/daftar", { isi: d });
+        await muatAkun();
+        setToast(`Selamat datang, ${r.persona.nama}`);
+        router.push(berandaUntuk(r.persona, d.jenis === "pembeli" ? undefined : d.jenis));
+      } catch (e) {
+        setGalat((e as Error).message);
+      } finally {
+        setProses(false);
+      }
       return;
     }
     setLangkah(langkah + 1);
@@ -123,21 +129,10 @@ export default function Daftar() {
         </>
       )}
 
-      {nama === "verifikasi" && (
-        <>
-          <div className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-emerald-700"><MailCheck size={26} /></div>
-          <h1 className="text-[22px] font-semibold tracking-tight text-stone-900">Cek email Anda</h1>
-          <p className="mt-1 mb-4 text-sm text-stone-500">Kami mengirim kode 6 angka ke <b className="text-stone-800">{d.email}</b>.</p>
-          <div className="mb-4 rounded-[var(--radius-component)] border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">Prototype: email belum benar-benar dikirim. Kodenya <b>{KODE_CONTOH}</b>.</div>
-          {galat && <Galat>{galat}</Galat>}
-          <Field label="Kode verifikasi"><input className={cx(inputCls, "text-center text-lg tracking-[0.5em]")} inputMode="numeric" maxLength={6} value={kode} onChange={(e) => setKode(e.target.value.replace(/\D/g, ""))} placeholder="••••••" /></Field>
-        </>
-      )}
-
       {nama === "jenis" && galat && <Galat>{galat}</Galat>}
       <div className="mt-6 flex gap-2">
         {langkah > 0 && <Button variant="outline" onClick={() => { setGalat(""); setLangkah(langkah - 1); }}><ArrowLeft size={17} />Kembali</Button>}
-        <Button full onClick={lanjut} className="flex-1">{nama === "verifikasi" ? "Buat akun" : "Lanjut"}{nama !== "verifikasi" && <ArrowRight size={17} />}</Button>
+        <Button full onClick={lanjut} className="flex-1" disabled={proses}>{nama === "akun" ? (proses ? "Membuat akun…" : "Buat akun") : "Lanjut"}{nama !== "akun" && <ArrowRight size={17} />}</Button>
       </div>
       <p className="mt-5 text-center text-sm text-stone-500">Sudah punya akun? <Link href="/masuk" className="font-semibold text-emerald-700">Masuk</Link></p>
     </BingkaiAuth>

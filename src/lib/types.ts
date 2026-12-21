@@ -150,6 +150,9 @@ export interface Tawaran {
   id: string;
   ternakId: string;
   pembeliId: string;
+  /** Disimpan saat menawar, karena penjual tidak bisa melihat akun pembeli. */
+  pembeliUsahaId?: string;
+  pembeliNama?: string;
   harga: number;
   titipHari?: number;
   status: "terbuka" | "diterima" | "ditolak" | "ditarik";

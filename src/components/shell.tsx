@@ -12,6 +12,7 @@ import { portalUntuk } from "@/lib/portal";
 import { Button } from "./ui";
 import { useTema } from "@/lib/tema";
 import { IKON_PATHS, KATA_PATH } from "@/lib/logo-paths";
+import { GagalMuat, GantiSandi, useBootAwan } from "./akun-awan";
 
 type Nav = { href: string; label: string; icon: typeof Home };
 
@@ -230,7 +231,11 @@ function LembarLainnya({ items, buka, tutup }: { items: Nav[]; buka: boolean; tu
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const hydrated = useHydrated();
+  const terhidrasi = useHydrated();
+  const siap = useStore((s) => s.siap);
+  const mode = useStore((s) => s.mode);
+  const boot = useBootAwan(terhidrasi);
+  const hydrated = terhidrasi && siap;
   const path = usePathname();
   const { me, ws } = useMe();
   const offline = useStore((s) => s.offline);
@@ -248,6 +253,7 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => clearTimeout(t);
   }, [toast, setToast]);
 
+  if (boot.galat && !hydrated) return <GagalMuat pesan={boot.galat} ulang={boot.ulang} />;
   if (!hydrated)
     return <div className="min-h-dvh grid place-items-center text-stone-400 text-sm">Memuat TernaQin…</div>;
 
@@ -255,6 +261,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="fixed bottom-28 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-full bg-nav-aktif px-4 py-2.5 text-center text-sm font-medium text-on-nav-aktif shadow-lg animate-[naik_.2s_ease-out] lg:bottom-8">{toast}</div>
   );
 
+  if (mode === "akun" && (me as { gantiSandi?: boolean } | undefined)?.gantiSandi) return <><GantiSandi />{toastEl}</>;
   if (halamanAuth(path)) return <>{children}{toastEl}</>;
 
   const peta = petaMenu(me, ws?.jenis);
@@ -262,7 +269,7 @@ export function Shell({ children }: { children: ReactNode }) {
   // Satu tujuan saja tidak perlu tab di atas.
   const navAtas = adaNav && peta.atas.length + peta.lainnya.length > 1;
   const isPublik = PUBLIK.includes(path) || path.startsWith("/q/");
-  const unread = me ? notif.filter((n) => !n.dibaca && (n.untuk === me.id || n.untuk === me.usahaId)).length : 0;
+  const unread = me ? notif.filter((n) => !n.dibaca && (n.untuk === me.id || n.untuk === me.usahaId || (me.lapis === "tim" && n.untuk === "tim"))).length : 0;
   const lebarMaks = "max-w-[1320px]";
   const bawahKiri = peta.bawah.slice(0, Math.ceil(peta.bawah.length / 2));
   const bawahKanan = peta.bawah.slice(Math.ceil(peta.bawah.length / 2));

@@ -19,19 +19,31 @@ export default function Tim() {
   const [galat, setGalat] = useState("");
   const [baru, setBaru] = useState<{ nama: string; email: string; sandi: string } | null>(null);
   const [pilih, setPilih] = useState<Persona | null>(null);
+  const [proses, setProses] = useState(false);
   if (!me || !ws) return null;
 
   const pilihan = PERAN_TIM[ws.jenis] ?? [];
   const admin = me.lapis === "pemilik";
   const anggota = st.persona.filter((p) => p.usahaId === ws.id).sort((a, b) => URUT[a.lapis] - URUT[b.lapis] || a.nama.localeCompare(b.nama));
 
-  const simpan = () => {
+  const aturUlang = async (p: Persona) => {
+    setProses(true);
+    const h = await st.aturUlangSandi(p.id);
+    setProses(false);
+    if (!h.ok) return st.setToast(h.pesan);
+    setPilih(null);
+    setBaru({ nama: p.nama, email: p.email, sandi: h.sandi });
+  };
+
+  const simpan = async () => {
     setGalat("");
     const r = pilihan.find((x) => x.peran === f.peran);
     if (!f.nama.trim()) return setGalat("Isi nama anggota.");
     if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) return setGalat("Format email belum benar.");
     if (!r) return setGalat("Pilih peran anggota.");
-    const h = st.tambahAnggota({ nama: f.nama, email: f.email, telepon: f.telepon, peran: r.peran, lapis: r.lapis });
+    setProses(true);
+    const h = await st.tambahAnggota({ nama: f.nama, email: f.email, telepon: f.telepon, peran: r.peran, lapis: r.lapis });
+    setProses(false);
     if (!h.ok) return setGalat(h.pesan);
     setBaru({ nama: f.nama.trim(), email: f.email.trim().toLowerCase(), sandi: h.sandi });
     setF({ nama: "", email: "", telepon: "", peran: "" });
@@ -84,13 +96,13 @@ export default function Tim() {
             ))}
           </div>
         </Field>
-        <Button full onClick={simpan}>Tambah dan buat akun</Button>
+        <Button full onClick={simpan} disabled={proses}>{proses ? "Membuat akun…" : "Tambah dan buat akun"}</Button>
       </Sheet>
 
       <Sheet open={!!baru} onClose={() => setBaru(null)} title="Akun anggota sudah dibuat">
         {baru && (
           <>
-            <p className="mb-3 text-sm text-stone-600">Kirim data masuk ini ke {baru.nama}. Mereka bisa langsung masuk dan mengganti kata sandi nanti.</p>
+            <p className="mb-3 text-sm text-stone-600">Kirim data masuk ini ke {baru.nama}. Kata sandi ini sementara, dan mereka wajib membuat kata sandi sendiri saat pertama masuk.</p>
             <Card className="mb-3 !bg-panel-2">
               <div className="text-xs text-stone-500">Email</div><div className="font-semibold text-stone-900">{baru.email}</div>
               <div className="mt-2 text-xs text-stone-500">Kata sandi sementara</div><div className="font-mono text-lg font-semibold tracking-wider text-stone-900">{baru.sandi}</div>
@@ -118,6 +130,7 @@ export default function Tim() {
             {pilih.aktif === false
               ? <Button full variant="secondary" onClick={() => { st.ubahAnggota(pilih.id, { aktif: true }); setPilih(null); }}>Aktifkan lagi</Button>
               : <Button full variant="danger" onClick={() => { st.ubahAnggota(pilih.id, { aktif: false }); setPilih(null); }}>Nonaktifkan akun</Button>}
+            {st.mode === "akun" && pilih.aktif !== false && <Button full variant="outline" className="mt-2" disabled={proses} onClick={() => aturUlang(pilih)}>Atur ulang kata sandi</Button>}
             <p className="mt-2 text-xs text-stone-500">Akun nonaktif tidak bisa masuk. Catatan yang sudah dibuat tetap tersimpan.</p>
           </>
         )}

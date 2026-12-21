@@ -10,7 +10,7 @@ export const IKON: Record<Catatan["jenis"], string> = {
 
 export function LabelCatatan({ c, publik }: { c: Catatan; publik?: boolean }) {
   const persona = useStore((s) => s.persona);
-  const nama = (id: string) => persona.find((p) => p.id === id)?.nama ?? id;
+  const nama = (id: string) => persona.find((p) => p.id === id)?.nama ?? "Petugas";
   return (
     <div className="flex gap-3 rounded-xl bg-panel border border-line p-3">
       <div className="text-xl leading-none mt-0.5">{IKON[c.jenis]}</div>

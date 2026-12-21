@@ -1,7 +1,7 @@
 "use client";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { buatSeed, type Data } from "./seed";
+import { buatSeed, SANDI_CONTOH, type Data } from "./seed";
 import type { Bagian, Catatan, JenisCatatan, JenisUsaha, Lapis, Persona, Pesanan, ProsesRph, Ternak, Usaha } from "./types";
 
 export interface DataDaftar {
@@ -17,8 +17,25 @@ export interface DataDaftar {
   jenisTempat?: string;
 }
 import { HARI, biayaLayanan, hashHex, kisaran, sidik, tx } from "./util";
+import { kodeAcak } from "./koleksi";
+import { api } from "./api";
+
+/** Data yang dikirim server saat akun sungguhan masuk. */
+export interface MuatanAkun {
+  me: Persona & { gantiSandi?: boolean };
+  persona: Persona[];
+  usaha: Usaha[];
+  data: Partial<Record<string, unknown[]>>;
+}
 
 export interface State extends Data {
+  /** contoh: akun contoh, data di browser ini. akun: akun sungguhan, data di server TernaQin. */
+  mode: "contoh" | "akun";
+  /** Data sudah siap ditampilkan (setelah dimuat dari browser atau server). */
+  siap: boolean;
+  setSiap: (v: boolean) => void;
+  terapkanAkun: (m: MuatanAkun) => void;
+  masukContoh: (pid: string) => void;
   personaId: string | null;
   offline: boolean;
   toast: string | null;
@@ -29,7 +46,8 @@ export interface State extends Data {
   /** Pemilik dengan beberapa usaha dalam satu grup berpindah ruang kerja. */
   pindahUsaha: (usahaId: string) => void;
   daftar: (d: DataDaftar) => { ok: true; email: string } | { ok: false; pesan: string };
-  tambahAnggota: (d: { nama: string; email: string; telepon?: string; peran: string; lapis: Lapis }) => { ok: true; sandi: string } | { ok: false; pesan: string };
+  tambahAnggota: (d: { nama: string; email: string; telepon?: string; peran: string; lapis: Lapis }) => Promise<{ ok: true; sandi: string } | { ok: false; pesan: string }>;
+  aturUlangSandi: (pid: string) => Promise<{ ok: true; sandi: string } | { ok: false; pesan: string }>;
   ubahAnggota: (pid: string, patch: Partial<Pick<Persona, "peran" | "lapis" | "aktif">>) => void;
   reset: () => void;
   setOffline: (v: boolean) => void;
@@ -93,11 +111,8 @@ export const useStore = create<State>()(
   persist(
     (set, get) => {
       const s = () => get();
-      const id = (p: string) => {
-        const n = s().seq + 1;
-        set({ seq: n });
-        return `${p}-${String(n).padStart(4, "0")}`;
-      };
+      // Kode acak agar tidak bentrok saat banyak orang mencatat bersamaan.
+      const id = (p: string) => `${p}-${kodeAcak(8)}`;
       const me = () => s().persona.find((p) => p.id === s().personaId);
       const notif = (untuk: string, teks: string, link?: string) =>
         set((st) => ({ notif: [{ id: id("N"), untuk, teks, link, waktu: Date.now(), dibaca: false }, ...st.notif] }));
@@ -115,6 +130,27 @@ export const useStore = create<State>()(
 
       return {
         ...buatSeed(),
+        mode: "contoh",
+        siap: false,
+        setSiap: (v) => set({ siap: v }),
+        terapkanAkun: (m) => {
+          const seed = buatSeed();
+          const kosong: Partial<Data> = {};
+          for (const k of Object.keys(seed) as (keyof Data)[]) {
+            if (k === "poin" || k === "seq") continue;
+            (kosong as Record<string, unknown>)[k] = (m.data[k] as unknown[] | undefined) ?? [];
+          }
+          const poin: Record<string, number> = {};
+          for (const x of (m.data.poin ?? []) as { id: string; nilai: number }[]) poin[x.id] = x.nilai;
+          const persona = m.persona.some((p) => p.id === m.me.id) ? m.persona : [m.me, ...m.persona];
+          set({ ...(kosong as Data), poin, seq: 0, usaha: m.usaha, persona, personaId: m.me.id, mode: "akun", siap: true });
+        },
+        masukContoh: (pid) => {
+          const awal = s().mode === "akun" ? buatSeed() : {};
+          const p = (s().mode === "akun" ? buatSeed().persona : s().persona).find((x) => x.id === pid);
+          if (!p) return;
+          set({ ...awal, mode: "contoh", siap: true, personaId: pid, toast: `Selamat datang, ${p.nama}` });
+        },
         personaId: null,
         offline: false,
         toast: null,
@@ -129,7 +165,14 @@ export const useStore = create<State>()(
           set({ personaId: p.id, toast: `Selamat datang, ${p.nama}` });
           return { ok: true, persona: p };
         },
-        keluar: () => set({ personaId: null, toast: "Anda sudah keluar" }),
+        keluar: () => {
+          if (s().mode === "akun") {
+            api("/api/auth/keluar", { isi: {} }).catch(() => {});
+            set({ ...buatSeed(), mode: "contoh", siap: true, personaId: null, offline: false, toast: "Anda sudah keluar" });
+            return;
+          }
+          set({ personaId: null, toast: "Anda sudah keluar" });
+        },
         pindahUsaha: (uid) => {
           const p = me();
           const asal = s().usaha.find((u) => u.id === p?.usahaId);
@@ -159,8 +202,18 @@ export const useStore = create<State>()(
           set((st) => ({ persona: [...st.persona, p] }));
           return { ok: true, email: e };
         },
-        tambahAnggota: (d) => {
+        tambahAnggota: async (d) => {
           const p = me();
+          if (s().mode === "akun") {
+            try {
+              const r = await api<{ persona: Persona; sandi: string }>("/api/tim/anggota", { isi: d });
+              set((st) => ({ persona: [...st.persona, r.persona] }));
+              toast(`${r.persona.nama} ditambahkan sebagai ${d.peran}`);
+              return { ok: true, sandi: r.sandi };
+            } catch (e) {
+              return { ok: false, pesan: (e as Error).message };
+            }
+          }
           if (!p?.usahaId) return { ok: false, pesan: "Hanya akun usaha yang bisa menambah anggota." };
           const e = d.email.trim().toLowerCase();
           if (s().persona.some((x) => x.email.toLowerCase() === e)) return { ok: false, pesan: "Email ini sudah dipakai akun lain." };
@@ -174,10 +227,26 @@ export const useStore = create<State>()(
           return { ok: true, sandi };
         },
         ubahAnggota: (pid, patch) => {
+          const lama = s().persona.find((x) => x.id === pid);
           set((st) => ({ persona: st.persona.map((x) => (x.id === pid ? { ...x, ...patch } : x)) }));
-          toast("Data anggota diperbarui");
+          if (s().mode !== "akun") return toast("Data anggota diperbarui");
+          api("/api/tim/anggota", { metode: "PATCH", isi: { id: pid, ...patch } })
+            .then(() => toast("Data anggota diperbarui"))
+            .catch((e: Error) => {
+              if (lama) set((st) => ({ persona: st.persona.map((x) => (x.id === pid ? lama : x)) }));
+              toast(e.message);
+            });
         },
-        reset: () => set({ ...buatSeed(), personaId: null, offline: false, toast: "Data contoh dikembalikan ke awal" }),
+        aturUlangSandi: async (pid) => {
+          if (s().mode !== "akun") return { ok: true, sandi: SANDI_CONTOH };
+          try {
+            const r = await api<{ sandi: string }>("/api/tim/anggota", { metode: "PATCH", isi: { id: pid, resetSandi: true } });
+            return { ok: true, sandi: r.sandi };
+          } catch (e) {
+            return { ok: false, pesan: (e as Error).message };
+          }
+        },
+        reset: () => set({ ...buatSeed(), mode: "contoh", siap: true, personaId: null, offline: false, toast: "Data contoh dikembalikan ke awal" }),
         setOffline: (v) => {
           set({ offline: v });
           if (!v) get().sinkron();
@@ -196,10 +265,9 @@ export const useStore = create<State>()(
         },
 
         tambahTernak: (t) => {
-          const u = me()?.usahaId ?? "u-sr";
-          const pref = u === "u-lm" ? "LM" : "SR";
-          const n = s().ternak.filter((x) => x.id.startsWith(`TQ-${pref}`)).length + 1;
-          const tid = `TQ-${pref}-${String(n).padStart(4, "0")}`;
+          const u = me()!.usahaId!;
+          let tid = `TQ-${kodeAcak(6)}`;
+          while (s().ternak.some((x) => x.id === tid)) tid = `TQ-${kodeAcak(6)}`;
           const usaha = s().usaha.find((x) => x.id === u)!;
           const baru: Ternak = {
             ...t, id: tid, lahir: Date.now() - 365 * HARI, pemegangId: u, pemilikId: u, pemilikNama: usaha.nama,
@@ -227,7 +295,7 @@ export const useStore = create<State>()(
                   ? "disetujui"
                   : "disetujui_sendiri";
             return {
-              id: cid, ternakId: tid, usahaId: p.usahaId ?? "u-sr", jenis, ringkas: dibuang ? `${ringkas} (dibuang, masa henti obat)` : ringkas, nilai: dibuang ? 0 : nilai, pelaksanaId: pelaksanaId ?? p.id,
+              id: cid, ternakId: tid, usahaId: p.usahaId!, jenis, ringkas: dibuang ? `${ringkas} (dibuang, masa henti obat)` : ringkas, nilai: dibuang ? 0 : nilai, pelaksanaId: pelaksanaId ?? p.id,
               pencatatId: p.id, waktu: now + i, diterimaServer: s().offline ? undefined : now + 1500,
               perangkat: PERANGKAT[p.id] ?? "Browser", status, disetujuiOleh: status === "disetujui" ? p.id : undefined,
               hash: sidik(`${cid}|${tid}|${jenis}|${ringkas}`),
@@ -273,7 +341,7 @@ export const useStore = create<State>()(
           const t = s().ternak.find((x) => x.id === tid)!;
           set((st) => ({
             tawaran: [
-              { id: id("T"), ternakId: tid, pembeliId: p.id, harga, titipHari, status: "terbuka", waktu: Date.now() },
+              { id: id("T"), ternakId: tid, pembeliId: p.id, pembeliUsahaId: p.usahaId, pembeliNama: p.usahaId ? s().usaha.find((u) => u.id === p.usahaId)?.nama ?? p.nama : p.nama, harga, titipHari, status: "terbuka", waktu: Date.now() },
               ...st.tawaran.map((w) => (w.ternakId === tid && w.pembeliId === p.id && w.status === "terbuka" ? { ...w, status: "ditarik" as const } : w)),
             ],
           }));
@@ -365,8 +433,9 @@ export const useStore = create<State>()(
           ubahPesanan(pid, { status: "selesai", danaDitahan: 0, danaDilepas: p.danaDilepas + lepas },
             `Titip selesai (${pilihan === "ambil" ? "diambil lewat gerbang" : "dikirim ke RPH dengan jasa potong"}). ${kosong ? `${kosong} hari tanpa catatan wajib: Rp${kembali.toLocaleString("id-ID")} dikembalikan ke pemilik. ` : "Semua kegiatan wajib tercatat. "}Dana jaminan Rp${lepas.toLocaleString("id-ID")} dilepas ke Peternakan`);
           if (pilihan === "ambil") ubahTernak(t.id, { status: "di_luar", pemegangId: "luar" });
-          else ubahTernak(t.id, { status: "dikirim", tujuanRphId: "u-rph", jasaPotong: true });
-          if (pilihan === "jasa_potong") notif("u-rph", `${t.nama} (${t.id}) dikirim untuk jasa potong`, "/rph");
+          const rphTitip = s().usaha.find((u) => u.jenis === "rph")?.id;
+          if (pilihan !== "ambil") ubahTernak(t.id, { status: "dikirim", tujuanRphId: rphTitip, jasaPotong: true });
+          if (pilihan === "jasa_potong" && rphTitip) notif(rphTitip, `${t.nama} (${t.id}) dikirim untuk jasa potong`, "/rph");
           toast("Titip selesai");
         },
 
@@ -375,7 +444,7 @@ export const useStore = create<State>()(
           const p = s().pesanan.find((x) => x.id === pid)!;
           ubahPesanan(pid, { status: "sengketa" }, `Sengketa dibuka: ${alasan}. Dana tetap ditahan sampai putusan`);
           notif(p.penjualId, `Pembeli membuka sengketa untuk pesanan ${pid}`, `/pesanan/${pid}`);
-          notif("p-tim", `Sengketa baru untuk pesanan ${pid}`, "/tim");
+          notif("tim", `Sengketa baru untuk pesanan ${pid}`, "/tim");
         },
         putusSengketa: (did, putusan) => {
           const d = s().sengketa.find((x) => x.id === did)!;
@@ -415,7 +484,7 @@ export const useStore = create<State>()(
             "Bukan betina produktif (atau ada surat dokter hewan)": !t.betinaProduktif,
           };
           const ok = Object.values(cek).every(Boolean);
-          const pr: ProsesRph = { ternakId: tid, rphId: me()?.usahaId ?? "u-rph", tahap: ok ? "timbang" : "ditolak", cekGerbang: cek, mulai: Date.now() };
+          const pr: ProsesRph = { ternakId: tid, rphId: me()!.usahaId!, tahap: ok ? "timbang" : "ditolak", cekGerbang: cek, mulai: Date.now() };
           set((st) => ({ proses: [pr, ...st.proses] }));
           return pr;
         },
@@ -428,9 +497,9 @@ export const useStore = create<State>()(
           ubahProses(tid, { beratTerima: berat, selisihPersen: Math.round(selisih * 10) / 10, ditahanSelisih: ditahan, tahap: ditahan ? "timbang" : "periksa" });
           if (ditahan) {
             set((st) => ({
-              peringatan: [{ id: id("W"), judul: "Selisih berat di gerbang", isi: `${t.nama} (${t.id}) ditimbang ${berat} kg di RPH, sedangkan timbang terakhir di Peternakan ${t.bobot} kg (${selisih.toFixed(1)}%).`, usahaIds: ["u-rph", "u-sr"], status: "terbuka", waktu: Date.now() }, ...st.peringatan],
+              peringatan: [{ id: id("W"), judul: "Selisih berat di gerbang", isi: `${t.nama} (${t.id}) ditimbang ${berat} kg di RPH, sedangkan timbang terakhir di Peternakan ${t.bobot} kg (${selisih.toFixed(1)}%).`, usahaIds: [me()!.usahaId!, t.pemilikId], status: "terbuka", waktu: Date.now() }, ...st.peringatan],
             }));
-            notif("u-sr", `${t.nama} ditahan di gerbang RPH karena selisih berat ${selisih.toFixed(1)}%`);
+            notif(t.pemilikId, `${t.nama} ditahan di gerbang RPH karena selisih berat ${selisih.toFixed(1)}%`);
           } else selesaiGerbang(tid);
         },
         lanjutSelisih: (tid) => {
@@ -452,10 +521,10 @@ export const useStore = create<State>()(
           const hk = Math.round((beratKarkas / (pr.beratTerima ?? t.bobot)) * 1000) / 10;
           const [a, b] = kisaran(t.jenis, t.ras);
           const luar = hk < a || hk > b;
-          ubahProses(tid, { waktuSembelih: Date.now(), juruSembelihId: "p-hasan", beratKarkas, hasilKarkas: hk, diLuarKisaran: luar, keteranganKarkas: keterangan, kelayakan, tahap: kelayakan === "buang" ? "ditolak" : "label" });
+          ubahProses(tid, { waktuSembelih: Date.now(), juruSembelihId: me()?.id, beratKarkas, hasilKarkas: hk, diLuarKisaran: luar, keteranganKarkas: keterangan, kelayakan, tahap: kelayakan === "buang" ? "ditolak" : "label" });
           ubahTernak(tid, { status: "dipotong" });
           if (luar)
-            set((st) => ({ peringatan: [{ id: id("W"), judul: "Hasil karkas di luar kisaran", isi: `${t.nama} (${t.id}, ${t.jenis} ${t.ras}) menghasilkan karkas ${hk}%, di luar kisaran wajar ${a}–${b}%. Keterangan RPH: ${keterangan || "-"}`, usahaIds: ["u-rph", t.id.startsWith("TQ-LM") ? "u-lm" : "u-sr"], status: "terbuka", waktu: Date.now() }, ...st.peringatan] }));
+            set((st) => ({ peringatan: [{ id: id("W"), judul: "Hasil karkas di luar kisaran", isi: `${t.nama} (${t.id}, ${t.jenis} ${t.ras}) menghasilkan karkas ${hk}%, di luar kisaran wajar ${a}–${b}%. Keterangan RPH: ${keterangan || "-"}`, usahaIds: [pr.rphId, t.pemilikId], status: "terbuka", waktu: Date.now() }, ...st.peringatan] }));
         },
 
         terbitkanLabel: (tid, bagian) => {
@@ -479,7 +548,7 @@ export const useStore = create<State>()(
         },
 
         catatKebersihan: (suhu) => {
-          set((st) => ({ kebersihan: [{ id: id("KB"), rphId: me()?.usahaId ?? "u-rph", tanggal: Date.now(), suhu, oleh: me()!.id }, ...st.kebersihan] }));
+          set((st) => ({ kebersihan: [{ id: id("KB"), rphId: me()!.usahaId!, tanggal: Date.now(), suhu, oleh: me()!.id }, ...st.kebersihan] }));
           toast("Daftar kebersihan giliran ini tercatat");
         },
 
@@ -524,7 +593,7 @@ export const useStore = create<State>()(
         laporkan: (lid, pihak, alasan) => {
           set((st) => ({ laporan: [{ id: id("L"), labelId: lid, pihak, alasan, pelapor: me()?.nama ?? "Pembeli tanpa akun", status: "baru", waktu: Date.now() }, ...st.laporan] }));
           const l = s().label.find((x) => x.id === lid);
-          notif("p-tim", `Laporan baru untuk label ${lid}: ${alasan}`, "/tim");
+          notif("tim", `Laporan baru untuk label ${lid}: ${alasan}`, "/tim");
           if (l) notif(l.rphId, `Ada laporan pembeli untuk label ${lid}`);
           toast("Laporan terkirim ke usaha terkait dan Tim TernaQin");
         },
@@ -588,15 +657,15 @@ export const useStore = create<State>()(
         selesaikanTugas: (kid) => set((st) => ({ tugas: st.tugas.map((k) => (k.id === kid ? { ...k, selesaiPada: Date.now() } : k)) })),
         laporAlatRusak: (judul) => {
           const p = me()!;
-          set((st) => ({ tugas: [{ id: id("K"), usahaId: p.usahaId!, judul, petugasId: "p-rina", jam: "—", rutin: false, jenis: "alat_rusak" }, ...st.tugas] }));
+          set((st) => ({ tugas: [{ id: id("K"), usahaId: p.usahaId!, judul, petugasId: s().persona.find((x) => x.usahaId === p.usahaId && x.lapis === "pengelola" && x.aktif !== false)?.id ?? p.id, jam: "—", rutin: false, jenis: "alat_rusak" }, ...st.tugas] }));
           notif(p.usahaId!, `${p.nama} melaporkan alat rusak: ${judul}`, "/peternakan/operasional");
           toast("Laporan alat rusak terkirim ke Manajer Kandang");
         },
         tambahBiaya: (kategori, jumlah, keterangan) =>
-          set((st) => ({ biaya: [{ id: id("BY"), usahaId: me()?.usahaId ?? "u-sr", kategori, jumlah, keterangan, waktu: Date.now() }, ...st.biaya] })),
+          set((st) => ({ biaya: [{ id: id("BY"), usahaId: me()!.usahaId!, kategori, jumlah, keterangan, waktu: Date.now() }, ...st.biaya] })),
 
         angkurMendesak: () => {
-          const terakhir = s().angkur[s().angkur.length - 1];
+          const terakhir = s().angkur[s().angkur.length - 1] ?? { waktu: 0, blok: 58_000_000 };
           const pending = s().catatan.filter((c) => c.waktu > terakhir.waktu).length + s().label.filter((l) => !l.tx).length;
           const aid = id("A");
           const t = tx(aid + Date.now());
@@ -612,13 +681,15 @@ export const useStore = create<State>()(
       };
 
       function buatPesanan(t: Ternak, pembeliPersonaId: string, harga: number, titipHari: number | undefined, log: string) {
-        const pb = s().persona.find((x) => x.id === pembeliPersonaId)!;
-        const u = s().usaha.find((x) => x.id === pb.usahaId);
+        // Penjual tidak selalu bisa melihat akun pembeli, jadi data pembeli juga diambil dari tawarannya.
+        const pb = s().persona.find((x) => x.id === pembeliPersonaId);
+        const w = s().tawaran.find((x) => x.pembeliId === pembeliPersonaId && x.ternakId === t.id);
+        const u = s().usaha.find((x) => x.id === (pb?.usahaId ?? w?.pembeliUsahaId));
         const biayaRawat = titipHari && !t.gratisRawat ? (t.tarifRawat ?? 0) * titipHari : 0;
         const total = harga + biayaRawat;
         const pid = id("P");
         const ps: Pesanan = {
-          id: pid, ternakId: t.id, penjualId: t.pemegangId, pembeliPersonaId, pembeliUsahaId: u?.id, pembeliNama: u?.nama ?? pb.nama,
+          id: pid, ternakId: t.id, penjualId: t.pemegangId, pembeliPersonaId, pembeliUsahaId: u?.id, pembeliNama: u?.nama ?? pb?.nama ?? w?.pembeliNama ?? "Pembeli",
           harga, titipHari, biayaRawat, total, biayaLayanan: biayaLayanan(total), status: "menunggu_persetujuan",
           danaDitahan: 0, danaDilepas: 0, dibuat: Date.now(), log: [{ waktu: Date.now(), teks: log }],
         };
@@ -634,7 +705,7 @@ export const useStore = create<State>()(
 
       function selesaiGerbang(tid: string, lanjutMeskiSelisih = false) {
         const t = s().ternak.find((x) => x.id === tid)!;
-        const rph = me()?.usahaId ?? "u-rph";
+        const rph = me()!.usahaId!;
         const ps = s().pesanan.find((p) => p.ternakId === tid && p.status === "dikirim" && p.pembeliUsahaId === rph);
         if (ps) {
           const bersih = ps.total - ps.biayaLayanan;
@@ -649,9 +720,12 @@ export const useStore = create<State>()(
     {
       name: "ternaqin-prototype-v5",
       storage: createJSONStorage(() => localStorage),
+      // Akun sungguhan selalu dimuat dari server, jadi browser hanya mengingat modenya.
       partialize: (st) => {
-        const { toast: _t, ...rest } = st;
+        if (st.mode === "akun") return { mode: "akun" } as Partial<State>;
+        const { toast: _t, siap: _s, ...rest } = st;
         void _t;
+        void _s;
         return rest;
       },
     },

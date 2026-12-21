@@ -7,7 +7,7 @@ import { useMe } from "@/components/shell";
 import { Badge, Button, Card, Empty, Field, Header, Row, Section, Sheet, SimNote, inputCls } from "@/components/ui";
 import { QR, StatusBadge, TernakAvatar, unduhQR } from "@/components/bits";
 import { LabelCatatan } from "@/components/catatan";
-import { HARI, relatif, rupiah, tgl, umur } from "@/lib/util";
+import { HARI, cx, relatif, rupiah, tgl, umur } from "@/lib/util";
 
 export default function DetailTernak() {
   const { id } = useParams<{ id: string }>();
@@ -18,6 +18,9 @@ export default function DetailTernak() {
   const [err, setErr] = useState<string | null>(null);
   const t = st.ternak.find((x) => x.id === id);
   const [f, setF] = useState({ harga: String(t?.harga ?? ""), bolehTitip: false, tarifRawat: "35000", gratisRawat: false });
+  const [rphPilih, setRphPilih] = useState<string | null>(null);
+  const rphList = st.usaha.filter((u) => u.jenis === "rph");
+  const rphTujuan = rphList.find((u) => u.id === rphPilih) ?? rphList[0];
   if (!t) return <Empty>Ternak {id} tidak ditemukan.</Empty>;
 
   const catatan = st.catatan.filter((c) => c.ternakId === t.id).sort((a, b) => b.waktu - a.waktu);
@@ -95,9 +98,17 @@ export default function DetailTernak() {
 
       <Sheet open={potong} onClose={() => setPotong(false)} title="Kirim untuk jasa potong">
         <p className="text-sm text-stone-600 mb-3">Ternak tetap milik {t.pemilikNama}. RPH memotong, menerbitkan label induk, dan menyalurkan hasilnya sesuai permintaan pemilik.</p>
-        <Card className="mb-3 !p-3"><div className="font-semibold text-sm">RPH Sentosa Semarang</div><div className="text-xs text-stone-500">Jl. Industri Raya, Semarang · Halal <Badge tone="hijau">Rekam jejak 95</Badge></div></Card>
+        {rphList.length === 0 && <p className="mb-3 rounded-xl bg-panel-2 px-3 py-2.5 text-sm text-stone-600">Belum ada Rumah Potong yang terdaftar di TernaQin.</p>}
+        <div className="mb-3 space-y-1.5">
+          {rphList.map((u) => (
+            <button key={u.id} onClick={() => setRphPilih(u.id)} className={cx("w-full rounded-[var(--radius-component)] border p-3 text-left", rphTujuan?.id === u.id ? "border-emerald-500 bg-emerald-50" : "border-line bg-panel-2")}>
+              <div className="text-sm font-semibold text-stone-900">{u.nama}</div>
+              <div className="text-xs text-stone-500">{u.alamat}{u.halal ? " · Halal" : ""} {u.rekamJejak ? <Badge tone="hijau">Rekam jejak {u.rekamJejak}</Badge> : null}</div>
+            </button>
+          ))}
+        </div>
         <SimNote>Jasa potong dibayar langsung ke RPH.</SimNote>
-        <div className="mt-4"><Button full onClick={() => { st.kirimJasaPotong(t.id, "u-rph"); setPotong(false); }}>Kirim ke RPH Sentosa</Button></div>
+        <div className="mt-4"><Button full disabled={!rphTujuan} onClick={() => { if (rphTujuan) st.kirimJasaPotong(t.id, rphTujuan.id); setPotong(false); }}>{rphTujuan ? `Kirim ke ${rphTujuan.nama}` : "Kirim ke RPH"}</Button></div>
       </Sheet>
     </div>
   );

@@ -21,8 +21,9 @@ export default function Penjualan() {
   const dijual = milik.filter((t) => t.status === "siap_jual");
   const namaPembeli = (pid: string) => {
     const p = st.persona.find((x) => x.id === pid);
-    const u = st.usaha.find((x) => x.id === p?.usahaId);
-    return u?.nama ?? p?.nama ?? pid;
+    const w = st.tawaran.find((x) => x.pembeliId === pid);
+    const u = st.usaha.find((x) => x.id === (p?.usahaId ?? w?.pembeliUsahaId));
+    return u?.nama ?? p?.nama ?? w?.pembeliNama ?? "Pembeli";
   };
 
   return (

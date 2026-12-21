@@ -25,7 +25,7 @@ export default function StokPenjual() {
   const totalKg = stok.reduce((a, r) => a + r.sisa, 0);
   const bolehUang = me?.lapis !== "pekerja";
   const omzetPeriode = st.penjualan.filter((j) => j.usahaId === ws.id).reduce((a, j) => a + j.total, 0);
-  const data = deretPeriode(Math.max(bolehUang ? omzetPeriode : totalKg, 1), periode, 5, 0.6);
+  const data = deretPeriode(bolehUang ? omzetPeriode : totalKg, periode, 5, 0.6);
   const ubah = ((data[data.length - 1].nilai - data[0].nilai) / (data[0].nilai || 1)) * 100;
   const perBagian = new Map<string, number>();
   for (const r of stok) perBagian.set(r.bagian, (perBagian.get(r.bagian) ?? 0) + r.sisa);

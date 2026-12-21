@@ -17,7 +17,7 @@ export default function Operasional() {
   const [b, setB] = useState({ kategori: "Pakan", jumlah: "", ket: "" });
   if (!ws || !me) return null;
   const tugas = st.tugas.filter((k) => k.usahaId === ws.id && (!pekerja || k.petugasId === me.id || k.jenis === "alat_rusak"));
-  const nama = (id: string) => st.persona.find((p) => p.id === id)?.nama ?? id;
+  const nama = (id: string) => st.persona.find((p) => p.id === id)?.nama ?? "Anggota";
   const daftarBiaya = st.biaya.filter((x) => x.usahaId === ws.id);
   const perKat = daftarBiaya.reduce<Record<string, number>>((a, x) => ({ ...a, [x.kategori]: (a[x.kategori] ?? 0) + x.jumlah }), {});
   const total = daftarBiaya.reduce((a, x) => a + x.jumlah, 0);

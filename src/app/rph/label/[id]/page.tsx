@@ -17,7 +17,7 @@ export default function DetailLabel() {
   const { me } = useMe();
   const [buka, setBuka] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [f, setF] = useState({ penerima: "u-tdb", nama: "", jenisTempat: "Pasar", lokasi: "", bagian: "", berat: "", simpan: 0 });
+  const [f, setF] = useState({ penerima: st.usaha.find((u) => u.jenis === "penjual")?.id ?? "", nama: "", jenisTempat: "Pasar", lokasi: "", bagian: "", berat: "", simpan: 0 });
   const l = st.label.find((x) => x.id === id);
   if (!l) return <Empty>Label tidak ditemukan.</Empty>;
   const t = st.ternak.find((x) => x.id === l.ternakId)!;

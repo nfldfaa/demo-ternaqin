@@ -9,7 +9,7 @@ export default function Notifikasi() {
   const st = useStore();
   const { me } = useMe();
   if (!me) return null;
-  const list = st.notif.filter((n) => n.untuk === me.id || n.untuk === me.usahaId).sort((a, b) => b.waktu - a.waktu);
+  const list = st.notif.filter((n) => n.untuk === me.id || n.untuk === me.usahaId || (me.lapis === "tim" && n.untuk === "tim")).sort((a, b) => b.waktu - a.waktu);
   const belum = list.filter((n) => !n.dibaca).map((n) => n.id);
   return (
     <div>

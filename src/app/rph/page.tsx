@@ -49,7 +49,7 @@ export default function BerandaRph() {
   const labelRph = st.label.filter((l) => l.rphId === ws.id);
   const kgKarkas = labelRph.reduce((a, l) => a + l.total, 0);
   const rata = selesai.length ? selesai.reduce((a, p) => a + (p.hasilKarkas ?? 0), 0) / selesai.length : 0;
-  const data = deretPeriode(Math.max(kgKarkas, 1), periode, 11, 0.5);
+  const data = deretPeriode(kgKarkas, periode, 11, 0.5);
   const ubah = ((data[data.length - 1].nilai - data[0].nilai) / (data[0].nilai || 1)) * 100;
 
   const aksi: AksiItem[] = [

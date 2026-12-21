@@ -19,7 +19,7 @@ export default function LaporanPenjual() {
   const ulasan = st.ulasan.filter((u) => u.usahaId === ws.id);
   const rata = ulasan.length ? ulasan.reduce((a, u) => a + u.bintang, 0) / ulasan.length : 0;
   const stok = stokPenjual(st, ws.id);
-  const nama = (id: string) => st.persona.find((p) => p.id === id)?.nama ?? id;
+  const nama = (id: string) => st.persona.find((p) => p.id === id)?.nama ?? "Anggota";
 
   return (
     <div>

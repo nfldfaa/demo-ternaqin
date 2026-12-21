@@ -4,7 +4,10 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Eye, EyeOff, LogIn } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { SANDI_CONTOH } from "@/lib/seed";
+import { PERSONA, SANDI_CONTOH, USAHA } from "@/lib/seed";
+import { api } from "@/lib/api";
+import { muatAkun } from "@/lib/awan";
+import type { Persona } from "@/lib/types";
 import { portalById, portalUntuk } from "@/lib/portal";
 import { berandaUntuk } from "@/components/shell";
 import { BingkaiAuth, Galat, IkonPortal, SampingPortal } from "@/components/auth";
@@ -21,6 +24,7 @@ export default function MasukPeran() {
   const [sandi, setSandi] = useState("");
   const [lihat, setLihat] = useState(false);
   const [galat, setGalat] = useState<ReactNode>(null);
+  const [proses, setProses] = useState(false);
   const baru = q.get("baru") === "1";
   const lanjut = q.get("lanjut");
   const qsLanjut = lanjut ? `?lanjut=${encodeURIComponent(lanjut)}` : "";
@@ -34,38 +38,61 @@ export default function MasukPeran() {
     );
   }
 
-  const kirim = (e?: React.FormEvent) => {
+  const salahPortal = (akun: Persona, jenis?: string) => {
+    const benar = portalUntuk(akun, jenis);
+    return (
+      <>
+        Akun ini terdaftar sebagai <b>{akun.peran}</b>, bukan {portal.judul}.
+        {benar && <> Silakan masuk lewat halaman <Link href={`/masuk/${benar.id}${qsLanjut}`} className="font-semibold underline">{benar.judul}</Link>.</>}
+      </>
+    );
+  };
+  const tujuan = (p: Persona, jenis?: string) => (lanjut && lanjut.startsWith("/") && !lanjut.startsWith("//") ? lanjut : berandaUntuk(p, jenis));
+
+  const kirim = async (e?: React.FormEvent) => {
     e?.preventDefault();
     setGalat(null);
-    if (!email.trim() || !sandi) return setGalat("Isi email dan kata sandi.");
-    const akun = st.persona.find((p) => p.email.toLowerCase() === email.trim().toLowerCase());
-    if (akun) {
-      const jenis = st.usaha.find((u) => u.id === akun.usahaId)?.jenis;
-      if (!portal.cocok(akun, jenis)) {
-        const benar = portalUntuk(akun, jenis);
-        return setGalat(
-          <>
-            Akun ini terdaftar sebagai <b>{akun.peran}</b>, bukan {portal.judul}.
-            {benar && <> Silakan masuk lewat halaman <Link href={`/masuk/${benar.id}${qsLanjut}`} className="font-semibold underline">{benar.judul}</Link>.</>}
-          </>,
-        );
-      }
+    const em = email.trim().toLowerCase();
+    if (!em || !sandi) return setGalat("Isi email dan kata sandi.");
+
+    // Akun contoh: data tersimpan di browser ini saja.
+    const contoh = PERSONA.find((p) => p.email.toLowerCase() === em);
+    if (contoh) {
+      const jenis = USAHA.find((u) => u.id === contoh.usahaId)?.jenis;
+      if (!portal.cocok(contoh, jenis)) return setGalat(salahPortal(contoh, jenis));
+      if (sandi !== SANDI_CONTOH) return setGalat("Kata sandi salah.");
+      if (st.mode === "akun") api("/api/auth/keluar", { isi: {} }).catch(() => {});
+      st.masukContoh(contoh.id);
+      return router.push(tujuan(contoh, jenis));
     }
-    const r = st.masuk(email, sandi);
-    if (!r.ok) return setGalat(r.pesan);
-    const u = st.usaha.find((x) => x.id === r.persona.usahaId);
-    router.push(lanjut && lanjut.startsWith("/") ? lanjut : berandaUntuk(r.persona, u?.jenis));
+
+    // Akun sungguhan: diperiksa di server.
+    setProses(true);
+    try {
+      const r = await api<{ persona: Persona; jenis?: string }>("/api/auth/masuk", { isi: { email: em, sandi } });
+      if (!portal.cocok(r.persona, r.jenis)) {
+        await api("/api/auth/keluar", { isi: {} }).catch(() => {});
+        return setGalat(salahPortal(r.persona, r.jenis));
+      }
+      await muatAkun();
+      st.setToast(`Selamat datang, ${r.persona.nama}`);
+      router.push(tujuan(r.persona, r.jenis));
+    } catch (er) {
+      setGalat((er as Error).message);
+    } finally {
+      setProses(false);
+    }
   };
 
   const isi = (pid: string) => {
-    const p = st.persona.find((x) => x.id === pid);
+    const p = PERSONA.find((x) => x.id === pid);
     if (!p) return;
     setEmail(p.email);
     setSandi(SANDI_CONTOH);
     setGalat(null);
   };
 
-  const contoh = portal.contoh.map((pid) => st.persona.find((x) => x.id === pid)).filter((p) => !!p);
+  const contoh = portal.contoh.map((pid) => PERSONA.find((x) => x.id === pid)).filter((p) => !!p);
 
   return (
     <BingkaiAuth samping={<SampingPortal portal={portal} />} internal={portal.internal} kembali={{ href: `/masuk${qsLanjut}`, label: "Pilih peran" }}>
@@ -92,8 +119,8 @@ export default function MasukPeran() {
             <button type="button" onClick={() => setLihat(!lihat)} className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-stone-500 hover:bg-panel" aria-label={lihat ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}>{lihat ? <EyeOff size={17} /> : <Eye size={17} />}</button>
           </div>
         </Field>
-        <div className="mb-4 -mt-1 text-right"><button type="button" onClick={() => setGalat(`Kata sandi semua akun contoh: ${SANDI_CONTOH}.`)} className="text-sm font-medium text-emerald-700">Lupa kata sandi?</button></div>
-        <Button type="submit" full size="lg"><LogIn size={18} />Masuk sebagai {portal.singkat}</Button>
+        <div className="mb-4 -mt-1 text-right"><button type="button" onClick={() => setGalat(`Minta pemilik atau manajer usaha Anda mengatur ulang kata sandi dari menu Tim. Kata sandi akun contoh: ${SANDI_CONTOH}.`)} className="text-sm font-medium text-emerald-700">Lupa kata sandi?</button></div>
+        <Button type="submit" full size="lg" disabled={proses}><LogIn size={18} />{proses ? "Memeriksa…" : `Masuk sebagai ${portal.singkat}`}</Button>
       </form>
 
       {!portal.internal && <p className="mt-5 text-center text-sm text-stone-500">Belum punya akun? <Link href="/daftar" className="font-semibold text-emerald-700">Daftar</Link></p>}

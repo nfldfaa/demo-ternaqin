@@ -1,9 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { BadgeCheck, Flag, MapPin, ShieldCheck, Star } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { muatQR } from "@/lib/awan";
+import { api } from "@/lib/api";
 import { useMe, Logo } from "@/components/shell";
 import { Badge, Button, Card, Field, Row, Section, Sheet, SimNote, inputCls } from "@/components/ui";
 import { FotoPalsu, TernakAvatar } from "@/components/bits";
@@ -60,6 +62,48 @@ export default function HalamanQR() {
 
   const label = st.label.find((l) => l.id === kode);
   const ternak = st.ternak.find((t) => t.id === (label?.ternakId ?? kode));
+  const [memuat, setMemuat] = useState(!ternak);
+  const [dariServer, setDariServer] = useState(false);
+
+  // Kode yang tidak ada di perangkat ini dicari di server TernaQin.
+  useEffect(() => {
+    if (useStore.getState().ternak.some((t) => t.id === kode) || useStore.getState().label.some((l) => l.id === kode)) {
+      setMemuat(false);
+      return;
+    }
+    let batal = false;
+    muatQR(kode)
+      .then((ada) => !batal && setDariServer(ada))
+      .catch(() => {})
+      .finally(() => !batal && setMemuat(false));
+    return () => {
+      batal = true;
+    };
+  }, [kode]);
+
+  // Tanpa akun sungguhan, laporan dan ulasan untuk label dari server dikirim langsung ke server.
+  const lewatServer = dariServer && (st.mode !== "akun" || !me);
+  const kirimLapor = async () => {
+    if (!lewatServer) return st.laporkan(label?.id ?? ternak!.id, lap.pihak, lap.alasan);
+    try {
+      await api(`/api/qr/${encodeURIComponent(label?.id ?? kode)}`, { isi: { aksi: "lapor", pihak: lap.pihak, alasan: lap.alasan } });
+      st.setToast("Laporan terkirim ke Tim TernaQin");
+    } catch (e) {
+      st.setToast((e as Error).message);
+    }
+  };
+  const kirimUlasan = async (usahaId: string) => {
+    if (!lewatServer) return st.beriUlasan(label!.id, usahaId, bintang, teks);
+    try {
+      await api(`/api/qr/${encodeURIComponent(label!.id)}`, { isi: { aksi: "ulas", usahaId, bintang, teks } });
+      await muatQR(label!.id);
+      st.setToast("Terima kasih atas ulasan Anda");
+    } catch (e) {
+      st.setToast((e as Error).message);
+    }
+  };
+
+  if (!ternak && memuat) return <div className="pt-16 text-center text-sm text-stone-400">Mencari kode {kode}…</div>;
 
   if (!ternak) return (
     <div className="pt-10 text-center">
@@ -198,13 +242,13 @@ export default function HalamanQR() {
         <Field label="Yang dilaporkan"><select className={inputCls} value={lap.pihak} onChange={(e) => setLap({ ...lap, pihak: e.target.value })}>{["Penjual", "Rumah Potong", "Peternakan", "Isi halaman ini"].map((x) => <option key={x}>{x}</option>)}</select></Field>
         <Field label="Apa yang terjadi?"><textarea className={inputCls + " h-24 py-2"} value={lap.alasan} onChange={(e) => setLap({ ...lap, alasan: e.target.value })} placeholder="contoh: QR dipasang di lapak yang tidak ada di daftar penyaluran" /></Field>
         <p className="text-xs text-stone-500 mb-3">Laporan dikirim ke usaha terkait dan Tim TernaQin.{!me && " Masuk dulu agar Anda bisa menerima kabar tindak lanjut."}</p>
-        <Button full variant="danger" disabled={!lap.alasan} onClick={() => { st.laporkan(label?.id ?? ternak.id, lap.pihak, lap.alasan); setLapor(false); setLap({ pihak: "Penjual", alasan: "" }); }}>Kirim laporan</Button>
+        <Button full variant="danger" disabled={!lap.alasan} onClick={() => { void kirimLapor(); setLapor(false); setLap({ pihak: "Penjual", alasan: "" }); }}>Kirim laporan</Button>
       </Sheet>
 
       <Sheet open={ulas} onClose={() => setUlas(false)} title="Beri ulasan">
         <div className="flex justify-center gap-1 mb-3">{[1, 2, 3, 4, 5].map((n) => <button key={n} onClick={() => setBintang(n)} className={n <= bintang ? "text-3xl text-amber-500" : "text-3xl text-stone-300"}>★</button>)}</div>
         <Field label="Ceritakan pengalaman Anda"><textarea className={inputCls + " h-20 py-2"} value={teks} onChange={(e) => setTeks(e.target.value)} /></Field>
-        <Button full disabled={!teks} onClick={() => { st.beriUlasan(label!.id, salur.find((s) => s.id === tempat)?.penerimaUsahaId ?? "u-tdb", bintang, teks); setUlas(false); setTeks(""); }}>Kirim ulasan</Button>
+        <Button full disabled={!teks} onClick={() => { void kirimUlasan(salur.find((s) => s.id === tempat)?.penerimaUsahaId ?? label!.rphId); setUlas(false); setTeks(""); }}>Kirim ulasan</Button>
       </Sheet>
     </div>
   );

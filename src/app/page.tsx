@@ -19,6 +19,7 @@ const ALUR = [
 
 export default function Beranda() {
   const reset = useStore((s) => s.reset);
+  const mode = useStore((s) => s.mode);
   const { me, ws } = useMe();
   const { tema, ganti } = useTema();
   const ikonBulat = "grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-panel text-stone-700 hover:bg-panel-2";
@@ -102,9 +103,9 @@ export default function Beranda() {
 
         <div className="mt-10 flex flex-col items-center gap-3 border-t border-line pt-6 md:flex-row md:justify-between">
           <p className="text-center text-xs leading-relaxed text-stone-400 md:text-left">
-            Data contoh tersimpan di browser ini. Pembayaran DOKU, e-KYC, WhatsApp, dan Polygon masih disimulasikan. <Link href="/segera" className="underline">Fitur setelah MVP</Link>
+            Akun contoh menyimpan data di browser ini, akun yang Anda daftarkan tersimpan di server TernaQin. Pembayaran DOKU, e-KYC, WhatsApp, dan Polygon masih disimulasikan. <Link href="/segera" className="underline">Fitur setelah MVP</Link>
           </p>
-          <Button variant="ghost" size="sm" onClick={() => { if (confirm("Kembalikan semua data contoh ke awal? Akun yang Anda daftarkan juga akan terhapus.")) reset(); }}><RotateCcw size={15} />Reset data contoh</Button>
+          {mode === "contoh" && <Button variant="ghost" size="sm" onClick={() => { if (confirm("Kembalikan semua data contoh ke awal?")) reset(); }}><RotateCcw size={15} />Reset data contoh</Button>}
         </div>
       </main>
     </div>

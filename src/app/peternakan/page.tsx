@@ -94,6 +94,16 @@ export default function BerandaPeternakan() {
               </div>
             </div>
           </section>
+        ) : aktif.length === 0 ? (
+          <section className="relative overflow-hidden rounded-[var(--radius-container)] bg-hero p-5 text-white md:p-7 lg:order-1 lg:col-span-8">
+            <div className="text-sm text-white/80">Mulai dari sini</div>
+            <h2 className="mt-1 text-[26px] font-semibold leading-tight tracking-tight md:text-[32px]">Daftarkan ternak pertama Anda</h2>
+            <p className="mt-2 max-w-md text-sm text-white/80">Setiap ternak mendapat QR sendiri. Setelah itu tim kandang bisa mulai mencatat pakan, timbang, dan kesehatan.</p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Link href="/peternakan/ternak?tambah=1" className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#0b3d1f]"><Plus size={17} />Tambah ternak</Link>
+              {pemilik && <Link href="/akun/tim" className="inline-flex h-11 items-center gap-2 rounded-full bg-white/15 px-5 text-sm font-semibold text-white ring-1 ring-white/30">Undang tim</Link>}
+            </div>
+          </section>
         ) : (
           <section className="relative overflow-hidden rounded-[var(--radius-container)] bg-hero p-4 text-white md:p-6 lg:order-1 lg:col-span-8">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -103,7 +113,7 @@ export default function BerandaPeternakan() {
                   <span className="angka text-[38px] leading-none md:text-[48px]">{totalBobot.toLocaleString("id-ID")}<span className="text-[20px] text-white/70 md:text-[24px]"> kg</span></span>
                   <span className="rounded-full bg-white px-2.5 py-1 text-[13px] font-medium text-[#0b3d1f]">{ubah >= 0 ? "↗" : "↘"} {Math.abs(ubah).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%</span>
                 </div>
-                <div className="mt-1.5 text-[13px] text-white/75">{aktif.length} ekor · rekam jejak {ws.rekamJejak}/100</div>
+                <div className="mt-1.5 text-[13px] text-white/75">{aktif.length} ekor{ws.rekamJejak ? ` · rekam jejak ${ws.rekamJejak}/100` : ""}</div>
               </div>
               <PilihPeriode value={periode} onChange={setPeriode} />
             </div>

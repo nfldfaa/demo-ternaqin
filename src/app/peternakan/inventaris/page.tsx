@@ -18,7 +18,7 @@ export default function Inventaris() {
   if (!ws) return null;
   const barang = st.barang.filter((b) => b.usahaId === ws.id);
   const kategori = [...new Set(barang.map((b) => b.kategori))];
-  const nama = (id: string) => st.persona.find((p) => p.id === id)?.nama ?? id;
+  const nama = (id: string) => st.persona.find((p) => p.id === id)?.nama ?? "Anggota";
 
   const simpan = () => {
     if (!aktif || !jumlah) return;
