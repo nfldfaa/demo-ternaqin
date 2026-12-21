@@ -13,7 +13,7 @@ const FITUR = [
 export default function Segera() {
   return (
     <div>
-      <Header title="Segera hadir" sub="Fitur setelah MVP, belum bisa dicoba di demo ini" back="/" />
+      <Header title="Segera hadir" sub="Fitur setelah MVP, belum bisa dicoba di prototype ini" back="/" />
       <div className="space-y-2">
         {FITUR.map((f) => (
           <Card key={f.judul} className="flex gap-3">

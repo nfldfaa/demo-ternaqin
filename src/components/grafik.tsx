@@ -11,7 +11,7 @@ import { cx } from "@/lib/util";
 
 export type Titik = { label: string; nilai: number };
 
-/** Deret angka yang tetap sama setiap kali dimuat (untuk data perkiraan demo). */
+/** Deret angka yang tetap sama setiap kali dimuat (untuk data perkiraan prototype). */
 export function deretTetap(akhir: number, n: number, benih: number, gejolak = 0.08, naik = 0.35): number[] {
   let x = benih * 9301 + 49297;
   const acak = () => { x = (x * 9301 + 49297) % 233280; return x / 233280; };

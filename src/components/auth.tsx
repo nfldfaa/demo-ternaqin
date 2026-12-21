@@ -65,7 +65,7 @@ export function BingkaiAuth({ children, samping, internal, kembali }: { children
           <LogoLengkap height={26} className="text-stone-900" />
         </Link>
         <div className="relative my-10">{samping ?? <SampingUmum />}</div>
-        <p className="relative text-xs opacity-70">Demo MVP TernaQin. Pembayaran DOKU, e-KYC, WhatsApp, dan Polygon disimulasikan.</p>
+        <p className="relative text-xs opacity-70">Prototype TernaQin. Pembayaran DOKU, e-KYC, WhatsApp, dan Polygon masih disimulasikan.</p>
       </aside>
 
       <div className="flex min-h-dvh flex-col px-5 py-6 sm:px-8 lg:py-10">

@@ -33,7 +33,7 @@ export default function Pindai() {
         <input className={inputCls} value={kode} onChange={(e) => setKode(e.target.value)} placeholder="Ketik kode, mis. LI-0001 atau TQ-SR-0001" onKeyDown={(e) => e.key === "Enter" && kode && buka(kode)} />
         <Button variant="outline" disabled={!kode} onClick={() => buka(kode)}>Buka</Button>
       </div>
-      <div className="mt-3"><SimNote>Kamera tidak dipakai di demo. Pilih contoh atau ketik kode.</SimNote></div>
+      <div className="mt-3"><SimNote>Kamera belum dipakai di prototype. Pilih contoh atau ketik kode.</SimNote></div>
 
       <Section title="Label daging" className="mt-6">
         <div className="space-y-2">

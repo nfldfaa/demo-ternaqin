@@ -48,7 +48,7 @@ export default function Beranda() {
       <main className="mx-auto max-w-6xl px-5 pb-12 md:px-8">
         <section id="alur" className="grid items-center gap-8 py-8 md:py-14 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
           <div>
-            <Badge tone="hijau"><Sparkles size={12} /> Demo MVP</Badge>
+            <Badge tone="hijau"><Sparkles size={12} /> Prototype</Badge>
             <h1 className="mt-4 text-[32px] font-semibold leading-[1.15] tracking-tight text-stone-900 md:text-[44px] lg:text-[52px]">Satu catatan ternak, dari kandang sampai meja makan.</h1>
             <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-stone-600 md:text-base">TernaQin menghubungkan peternakan, Rumah Potong, penjual daging, dan pembeli dalam satu catatan yang bisa dicek lewat QR.</p>
             {me ? (
@@ -64,7 +64,7 @@ export default function Beranda() {
             )}
           </div>
           <div className="rounded-[28px] bg-gradient-to-br from-hero-from to-hero-to p-6 text-on-hero md:p-8">
-            <div className="text-sm font-semibold opacity-80">Alur dalam demo</div>
+            <div className="text-sm font-semibold opacity-80">Alur dalam prototype</div>
             <ol className="mt-4 space-y-3 text-[14px] md:text-[15px]">
               {ALUR.map((a, i) => (
                 <li key={a} className="flex items-start gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-current/15 text-[12px] font-bold">{i + 1}</span><span className="pt-0.5">{a}</span></li>
@@ -102,9 +102,9 @@ export default function Beranda() {
 
         <div className="mt-10 flex flex-col items-center gap-3 border-t border-line pt-6 md:flex-row md:justify-between">
           <p className="text-center text-xs leading-relaxed text-stone-400 md:text-left">
-            Data demo tersimpan di browser ini. Pembayaran DOKU, e-KYC, WhatsApp, dan Polygon disimulasikan. <Link href="/segera" className="underline">Fitur setelah MVP</Link>
+            Data contoh tersimpan di browser ini. Pembayaran DOKU, e-KYC, WhatsApp, dan Polygon masih disimulasikan. <Link href="/segera" className="underline">Fitur setelah MVP</Link>
           </p>
-          <Button variant="ghost" size="sm" onClick={() => { if (confirm("Kembalikan semua data demo ke awal? Akun yang Anda daftarkan juga akan terhapus.")) reset(); }}><RotateCcw size={15} />Reset data demo</Button>
+          <Button variant="ghost" size="sm" onClick={() => { if (confirm("Kembalikan semua data contoh ke awal? Akun yang Anda daftarkan juga akan terhapus.")) reset(); }}><RotateCcw size={15} />Reset data contoh</Button>
         </div>
       </main>
     </div>

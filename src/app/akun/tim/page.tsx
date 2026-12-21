@@ -99,7 +99,7 @@ export default function Tim() {
               <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(`Masuk TernaQin\nEmail: ${baru.email}\nKata sandi: ${baru.sandi}`); st.setToast("Data masuk disalin"); }}><Copy size={16} />Salin</Button>
               <Button variant="secondary" onClick={() => { st.setToast(`Undangan WhatsApp terkirim ke ${baru.nama} (simulasi)`); setBaru(null); }}><MessageCircle size={16} />Kirim WA</Button>
             </div>
-            <SimNote>Pengiriman WhatsApp disimulasikan di demo ini.</SimNote>
+            <SimNote>Pengiriman WhatsApp masih disimulasikan di prototype ini.</SimNote>
           </>
         )}
       </Sheet>

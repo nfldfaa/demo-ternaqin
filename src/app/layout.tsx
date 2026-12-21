@@ -8,8 +8,8 @@ import "./globals.css";
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
 
 export const metadata: Metadata = {
-  title: "TernaQin Demo · Ternak tercatat dari kandang sampai meja",
-  description: "Demo MVP TernaQin: catatan ternak, jual beli ternak, Rumah Potong, label induk, dan halaman QR untuk pembeli.",
+  title: "TernaQin Prototype · Ternak tercatat dari kandang sampai meja",
+  description: "Prototype TernaQin: catatan ternak, jual beli ternak, Rumah Potong, label induk, dan halaman QR untuk pembeli.",
 };
 
 export const viewport: Viewport = {

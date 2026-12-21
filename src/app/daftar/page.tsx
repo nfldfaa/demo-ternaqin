@@ -19,7 +19,7 @@ const JENIS: { v: Jenis; judul: string; ket: string; icon: typeof Beef }[] = [
 ];
 
 const TEMPAT = ["Toko daging", "Lapak pasar", "Restoran", "Katering"];
-const KODE_DEMO = "246810";
+const KODE_CONTOH = "246810";
 
 export default function Daftar() {
   const router = useRouter();
@@ -50,7 +50,7 @@ export default function Daftar() {
       if (useStore.getState().persona.some((p) => p.email.toLowerCase() === d.email.trim().toLowerCase())) return setGalat("Email ini sudah dipakai akun lain. Coba masuk saja.");
     }
     if (nama === "verifikasi") {
-      if (kode.trim() !== KODE_DEMO) return setGalat("Kode verifikasi salah.");
+      if (kode.trim() !== KODE_CONTOH) return setGalat("Kode verifikasi salah.");
       const r = daftar(d);
       if (!r.ok) return setGalat(r.pesan);
       router.push(`/masuk/${portalDaftar(d.jenis)}?email=${encodeURIComponent(r.email)}&baru=1`);
@@ -128,7 +128,7 @@ export default function Daftar() {
           <div className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-emerald-50 text-emerald-700"><MailCheck size={26} /></div>
           <h1 className="text-[22px] font-semibold tracking-tight text-stone-900">Cek email Anda</h1>
           <p className="mt-1 mb-4 text-sm text-stone-500">Kami mengirim kode 6 angka ke <b className="text-stone-800">{d.email}</b>.</p>
-          <div className="mb-4 rounded-[var(--radius-component)] border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">Demo: email tidak benar-benar dikirim. Kodenya <b>{KODE_DEMO}</b>.</div>
+          <div className="mb-4 rounded-[var(--radius-component)] border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">Prototype: email belum benar-benar dikirim. Kodenya <b>{KODE_CONTOH}</b>.</div>
           {galat && <Galat>{galat}</Galat>}
           <Field label="Kode verifikasi"><input className={cx(inputCls, "text-center text-lg tracking-[0.5em]")} inputMode="numeric" maxLength={6} value={kode} onChange={(e) => setKode(e.target.value.replace(/\D/g, ""))} placeholder="••••••" /></Field>
         </>

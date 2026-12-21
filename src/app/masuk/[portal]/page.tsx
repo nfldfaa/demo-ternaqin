@@ -4,7 +4,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Eye, EyeOff, LogIn } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { SANDI_DEMO } from "@/lib/seed";
+import { SANDI_CONTOH } from "@/lib/seed";
 import { portalById, portalUntuk } from "@/lib/portal";
 import { berandaUntuk } from "@/components/shell";
 import { BingkaiAuth, Galat, IkonPortal, SampingPortal } from "@/components/auth";
@@ -61,7 +61,7 @@ export default function MasukPeran() {
     const p = st.persona.find((x) => x.id === pid);
     if (!p) return;
     setEmail(p.email);
-    setSandi(SANDI_DEMO);
+    setSandi(SANDI_CONTOH);
     setGalat(null);
   };
 
@@ -92,7 +92,7 @@ export default function MasukPeran() {
             <button type="button" onClick={() => setLihat(!lihat)} className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-stone-500 hover:bg-panel" aria-label={lihat ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}>{lihat ? <EyeOff size={17} /> : <Eye size={17} />}</button>
           </div>
         </Field>
-        <div className="mb-4 -mt-1 text-right"><button type="button" onClick={() => setGalat("Kata sandi semua akun demo: demo1234.")} className="text-sm font-medium text-emerald-700">Lupa kata sandi?</button></div>
+        <div className="mb-4 -mt-1 text-right"><button type="button" onClick={() => setGalat(`Kata sandi semua akun contoh: ${SANDI_CONTOH}.`)} className="text-sm font-medium text-emerald-700">Lupa kata sandi?</button></div>
         <Button type="submit" full size="lg"><LogIn size={18} />Masuk sebagai {portal.singkat}</Button>
       </form>
 
@@ -101,8 +101,8 @@ export default function MasukPeran() {
 
       {contoh.length > 0 && (
         <Card className="mt-6">
-          <div className="text-[15px] font-semibold text-stone-900">Akun demo</div>
-          <div className="mb-3 text-xs text-stone-500">Ketuk untuk mengisi email dan kata sandi ({SANDI_DEMO})</div>
+          <div className="text-[15px] font-semibold text-stone-900">Akun contoh</div>
+          <div className="mb-3 text-xs text-stone-500">Ketuk untuk mengisi email dan kata sandi ({SANDI_CONTOH})</div>
           <div className="flex flex-wrap gap-1.5">
             {contoh.map((p) => {
               const dipilih = email.toLowerCase() === p.email;

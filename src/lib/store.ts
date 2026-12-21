@@ -177,7 +177,7 @@ export const useStore = create<State>()(
           set((st) => ({ persona: st.persona.map((x) => (x.id === pid ? { ...x, ...patch } : x)) }));
           toast("Data anggota diperbarui");
         },
-        reset: () => set({ ...buatSeed(), personaId: null, offline: false, toast: "Data demo dikembalikan ke awal" }),
+        reset: () => set({ ...buatSeed(), personaId: null, offline: false, toast: "Data contoh dikembalikan ke awal" }),
         setOffline: (v) => {
           set({ offline: v });
           if (!v) get().sinkron();
@@ -647,7 +647,7 @@ export const useStore = create<State>()(
       }
     },
     {
-      name: "ternaqin-demo-v4",
+      name: "ternaqin-prototype-v5",
       storage: createJSONStorage(() => localStorage),
       partialize: (st) => {
         const { toast: _t, ...rest } = st;

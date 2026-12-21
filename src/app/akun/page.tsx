@@ -37,7 +37,7 @@ export default function Akun() {
             {ws.halal && <Row label="Sertifikat" value="Halal" />}
             {ws.jenisTempat && <Row label="Tempat" value={ws.jenisTempat} />}
             <Row label="Rekam jejak" value={ws.rekamJejak ? `${ws.rekamJejak}/100` : "Baru bergabung"} />
-            <Row label="Paket" value="Gratis (demo)" />
+            <Row label="Paket" value="Gratis (prototype)" />
           </Card>
         </Section>
       )}
@@ -51,9 +51,9 @@ export default function Akun() {
       {me.lapis === "pembeli" && <Card className="mb-4 !bg-amber-50 !border-amber-200"><Sparkles size={16} className="inline mr-1 text-amber-600" />Poin Anda <b>{st.poin[me.id] ?? 0}</b>. Didapat dari ulasan dan jawaban tempat beli di halaman QR.</Card>}
       <div className="space-y-2">
         <Button full variant="outline" onClick={() => { const pt = me ? portalUntuk(me, ws?.jenis) : undefined; st.keluar(); router.push(pt ? `/masuk/${pt.id}` : "/masuk"); }}><LogOut size={16} />Keluar</Button>
-        <Button full variant="danger" onClick={() => { if (confirm("Kembalikan semua data demo ke awal? Akun yang Anda daftarkan juga akan terhapus.")) { st.reset(); router.push("/"); } }}><RotateCcw size={16} />Reset data demo</Button>
+        <Button full variant="danger" onClick={() => { if (confirm("Kembalikan semua data contoh ke awal? Akun yang Anda daftarkan juga akan terhapus.")) { st.reset(); router.push("/"); } }}><RotateCcw size={16} />Reset data contoh</Button>
       </div>
-      <p className="mt-6 text-center text-xs text-stone-400">Data demo tersimpan di browser ini saja.</p>
+      <p className="mt-6 text-center text-xs text-stone-400">Data contoh tersimpan di browser ini saja.</p>
     </div>
   );
 }

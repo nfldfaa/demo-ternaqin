@@ -1,6 +1,6 @@
-# TernaQin Demo
+# TernaQin Prototype
 
-Demo MVP TernaQin: ternak tercatat dari kandang sampai meja.
+Prototype TernaQin: ternak tercatat dari kandang sampai meja. Disiapkan sebagai dasar menuju versi production.
 
 ## Masuk dan daftar
 
@@ -11,12 +11,12 @@ Demo MVP TernaQin: ternak tercatat dari kandang sampai meja.
   - Rumah Potong (RPH): `/masuk/rph`
   - Admin internal TernaQin: `/masuk/admin`
   - Lainnya: Penjual daging `/masuk/penjual`, Pembeli `/masuk/pembeli`
-- **Daftar** (`/daftar`): pilih Peternakan, Rumah Potong, Penjual daging, atau Pembeli. Usaha mengisi data usaha, lalu akun Pemilik atau Admin, lalu kode verifikasi email (demo: `246810`). Setelah itu langsung diarahkan ke halaman masuk perannya.
+- **Daftar** (`/daftar`): pilih Peternakan, Rumah Potong, Penjual daging, atau Pembeli. Usaha mengisi data usaha, lalu akun Pemilik atau Admin, lalu kode verifikasi email (prototype: `246810`). Setelah itu langsung diarahkan ke halaman masuk perannya.
 - **Tim usaha** (`/akun/tim`): Pemilik atau Admin menambah anggota dan memilih perannya. Kata sandi sementara dibuat otomatis untuk dibagikan.
 - **Peran**: Peternakan (Pemilik, Manajer, Anak Kandang), RPH (Admin, Manajer RPH, Juru Sembelih, Petugas Timbang), Penjual (Admin, Manajer, Kasir), Pembeli.
 - **Tampilan**: dashboard dengan menu samping di laptop, menu ikon di tablet, dan menu bawah di HP.
 
-Akun demo, semua dengan kata sandi `demo1234`:
+Akun contoh, semua dengan kata sandi `ternaqin123`:
 
 | Usaha | Pemilik atau Admin | Manajer | Pekerja |
 |---|---|---|---|

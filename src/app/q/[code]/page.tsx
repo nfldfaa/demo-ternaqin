@@ -176,7 +176,7 @@ export default function HalamanQR() {
       {me?.lapis === "pembeli" && <Card className="mb-4 !bg-amber-50 !border-amber-200 text-sm">⭐ Poin Anda: <b>{poin}</b>. Kumpulkan dari ulasan dan jawaban tempat beli.</Card>}
 
       <Button variant="danger" full onClick={() => setLapor(true)}><Flag size={16} />Laporkan label ini</Button>
-      <p className="mt-6 text-center text-[11px] text-stone-400">TernaQin · <Link href="/" className="underline">Coba demo lengkap</Link></p>
+      <p className="mt-6 text-center text-[11px] text-stone-400">TernaQin · <Link href="/" className="underline">Coba prototype lengkap</Link></p>
 
       <Sheet open={verif} onClose={() => setVerif(false)} title="Periksa keaslian catatan">
         <p className="text-sm text-stone-600 mb-3">Sidik data dicatat ke Polygon tiap minggu. Bila ada yang diubah, sidiknya tidak cocok.</p>
@@ -191,7 +191,7 @@ export default function HalamanQR() {
           ) : <Row label="Angkur terakhir" value={st.angkur.length ? tglJam(st.angkur[st.angkur.length - 1].waktu) : "-"} />}
         </Card>
         <div className={cx("rounded-xl px-3 py-2 text-sm mb-3", label?.tx || !label ? "bg-emerald-50 text-emerald-800" : "bg-stone-100 text-stone-700")}>{label?.tx || !label ? "✅ Cocok. Catatan tidak berubah sejak diangkur." : "⏳ Label baru, masuk ke angkur berikutnya."}</div>
-        <SimNote>Data blockchain di demo ini simulasi.</SimNote>
+        <SimNote>Data blockchain di prototype ini masih simulasi.</SimNote>
       </Sheet>
 
       <Sheet open={lapor} onClose={() => setLapor(false)} title="Laporkan label ini">
